@@ -258,7 +258,57 @@
       color: var(--text-main);
       margin: 0;
     }
+.poem-body-wrap {
+      position: relative;
+      margin-bottom: 14px;
+    }
 
+    .poem-body-wrap .poem-body {
+      margin-bottom: 0;
+    }
+
+    .poem-body-wrap.collapsed .poem-body {
+      max-height: 290px;
+      overflow: hidden;
+    }
+
+    .poem-fade-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 85px;
+      background: linear-gradient(to bottom, transparent 0%, var(--bg-page) 88%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+      border-radius: 0 0 4px 4px;
+    }
+
+    .poem-expand-btn {
+      background-color: var(--bg-card);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 5px 14px;
+      border-radius: 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      opacity: 0.92;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    .poem-expand-btn:hover {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .poem-collapse-wrap {
+      text-align: center;
+      margin-top: 8px;
+    }
     .poem-author-row {
       display: flex;
       flex-wrap: wrap;
@@ -1610,7 +1660,24 @@ const commentForm = isGuest ? "" : [
       '<article class="card" id="poem-card-' + poem.id + '">',
       '<div class="poem-header"><h3 class="poem-title">' + escapeHtml(poem.title) + '</h3>' + followBtn + '</div>',
       '<div class="poem-author-row"><span>Автор: <span class="author-link" onclick="openAuthorProfile(\'' + poem.authorId + '\')">' + escapeHtml(poem.authorName) + ' (@' + escapeHtml(poem.authorUsername || "poet") + ')</span></span></div>',
-      '<div class="poem-body">' + escapeHtml(poem.content) + '</div>',
+      (function() {
+        var linesCount = String(poem.content || "").split("\n").length;
+        var isLong = linesCount > 12 || String(poem.content || "").length > 450;
+        if (!isLong) {
+          return '<div class="poem-body">' + escapeHtml(poem.content) + '</div>';
+        }
+        return [
+          '<div class="poem-body-wrap collapsed" id="poem-wrap-' + poem.id + '">',
+          '<div class="poem-body">' + escapeHtml(poem.content) + '</div>',
+          '<div class="poem-fade-overlay" id="poem-fade-' + poem.id + '">',
+          '<button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Читать полностью ▼</button>',
+          '</div>',
+          '<div class="poem-collapse-wrap hidden" id="poem-collapse-' + poem.id + '">',
+          '<button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Свернуть ▲</button>',
+          '</div>',
+          '</div>'
+        ].join("");
+      })(),
       '<div class="reactions-row">' + reactionsHtml + whoLikedBtn + '<button class="btn btn-outline btn-sm" onclick="sharePoem(\'' + poem.id + '\')">🔗 Поделиться</button></div>',
       '<div class="poem-actions"><span style="font-size:0.85rem; color:var(--text-muted);">Комментариев: ' + comments.length + '</span><div style="display:flex; flex-wrap:wrap; gap:6px;">' + manageBtns + '</div></div>',
       '<div class="comments-box">' + commentsHtml + commentForm + '</div>',
@@ -2099,7 +2166,6 @@ function switchAdminTab(tab) {
     await getFirebaseDb().ref("badWords").set(state.badWords);
     renderAdmin();
   }
-
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -2107,6 +2173,26 @@ function switchAdminTab(tab) {
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+
+                              function togglePoemExpand(poemId) {
+    const wrap = document.getElementById("poem-wrap-" + poemId);
+    const fade = document.getElementById("poem-fade-" + poemId);
+    const collapseWrap = document.getElementById("poem-collapse-" + poemId);
+    if (!wrap) return;
+
+    const isCollapsed = wrap.classList.contains("collapsed");
+    if (isCollapsed) {
+      wrap.classList.remove("collapsed");
+      if (fade) fade.classList.add("hidden");
+      if (collapseWrap) collapseWrap.classList.remove("hidden");
+    } else {
+      wrap.classList.add("collapsed");
+      if (fade) fade.classList.remove("hidden");
+      if (collapseWrap) collapseWrap.classList.add("hidden");
+      document.getElementById("poem-card-" + poemId)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
 
   (async function initApp() {
     getFirebaseAuth();
