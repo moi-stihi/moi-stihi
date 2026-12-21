@@ -2308,5 +2308,243 @@
     }
   })();
 </script>
+  <style>
+  .reputation-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg-card, #fff);
+    border: 1px solid var(--accent, #c9a962);
+    color: var(--accent, #c9a962);
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 8px;
+  }
+  .reputation-badge:hover { opacity: 0.85; }
+  .authorship-box {
+    margin: 10px 0;
+    padding: 10px;
+    border: 1px solid var(--border, #e0d8c8);
+    border-radius: 8px;
+    background: var(--bg-page, #faf9f6);
+    font-size: 0.9rem;
+  }
+  .rep-modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+  }
+  .rep-modal-card {
+    background: var(--bg-card, #fff); color: var(--text-main, #2c2a29);
+    max-width: 460px; width: 100%; border-radius: 12px; padding: 20px;
+    border-top: 4px solid var(--accent, #c9a962); max-height: 85vh; overflow-y: auto;
+  }
+  .rep-history-item {
+    display: flex; justify-content: space-between; padding: 6px 0;
+    border-bottom: 1px solid var(--border, #eee); font-size: 0.85rem;
+  }
+  .rep-plus { color: #2e7d32; font-weight: bold; }
+  .rep-minus { color: #c62828; font-weight: bold; }
+</style>
+<script>
+(function() {
+  let blockedSurnames = [];
+
+  function fixPolicyLinks() {
+    document.querySelectorAll('a[href*="privacy.html"], a[href*="terms.html"]').forEach(function(link) {
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+    });
+  }
+  fixPolicyLinks();
+  setInterval(fixPolicyLinks, 1500);
+
+  fetch("./blocked_authors.json?t=" + Date.now())
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(data) {
+      if (data && Array.isArray(data.surnames)) {
+        blockedSurnames = data.surnames.map(function(s) { return String(s).toLowerCase().trim(); });
+      }
+    }).catch(function() {});
+
+  function injectAuthorshipControls() {
+    const bodyArea = document.querySelector('#poem-content, textarea[placeholder*="Текст стихотворения"]');
+    if (!bodyArea || document.getElementById("authorship-selector-box")) return;
+
+    const box = document.createElement("div");
+    box.id = "authorship-selector-box";
+    box.className = "authorship-box";
+    box.innerHTML = [
+      '<div style="margin-bottom:6px; font-weight:600;">Авторство произведения:</div>',
+      '<label style="margin-right:14px; cursor:pointer;"><input type="radio" name="poem-authorship" value="own" checked> Моё стихотворение</label>',
+      '<label style="cursor:pointer;"><input type="radio" name="poem-authorship" value="other"> Чужое / Классика</label>',
+      '<div id="original-author-wrap" style="display:none; margin-top:8px;">',
+      '<input type="text" id="original-author-input" placeholder="Укажите имя и фамилию настоящего автора (например: С. А. Есенин)" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ccc;">',
+      '</div>'
+    ].join("");
+    bodyArea.parentNode.insertBefore(box, bodyArea);
+
+    box.querySelectorAll('input[name="poem-authorship"]').forEach(function(radio) {
+      radio.addEventListener("change", function() {
+        document.getElementById("original-author-wrap").style.display = this.value === "other" ? "block" : "none";
+      });
+    });
+  }
+  setInterval(injectAuthorshipControls, 1200);
+
+  window.updateUserReputation = async function(uid, delta, reason) {
+    if (!uid || !window.firebase || !firebase.database) return;
+    const userRef = firebase.database().ref("users/" + uid);
+    const snap = await userRef.once("value");
+    const userData = snap.val() || {};
+    const currentRep = typeof userData.reputation === "number" ? userData.reputation : 100;
+    const nextRep = Math.max(0, Math.min(500, currentRep + delta));
+
+    const history = Array.isArray(userData.ratingHistory) ? userData.ratingHistory : [];
+    history.unshift({
+      delta: delta,
+      reason: reason,
+      date: new Date().toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    });
+
+    const updates = { reputation: nextRep, ratingHistory: history.slice(0, 20) };
+    if (nextRep <= 0) updates.bannedForever = true;
+    await userRef.update(updates);
+  };
+
+  window.openReputationModal = async function(uid) {
+    if (!uid || !window.firebase) return;
+    const snap = await firebase.database().ref("users/" + uid).once("value");
+    const data = snap.val() || {};
+    const rep = typeof data.reputation === "number" ? data.reputation : 100;
+    const rank = rep >= 300 ? "Мастер слова" : rep >= 150 ? "Признанный поэт" : "Автор";
+    const history = Array.isArray(data.ratingHistory) ? data.ratingHistory : [];
+
+    const oldModal = document.getElementById("rep-modal-root");
+    if (oldModal) oldModal.remove();
+
+    const itemsHtml = history.length
+      ? history.map(function(h) {
+          const cls = h.delta >= 0 ? "rep-plus" : "rep-minus";
+          const sign = h.delta >= 0 ? "+" + h.delta : h.delta;
+          return '<div class="rep-history-item"><span>' + h.reason + ' <small style="opacity:0.6">(' + h.date + ')</small></span><span class="' + cls + '">' + sign + '</span></div>';
+        }).join("")
+      : '<div style="opacity:0.7; font-size:0.9rem; padding:8px 0;">История пока пуста. Стартовый баланс: 100 баллов.</div>';
+
+    const modal = document.createElement("div");
+    modal.id = "rep-modal-root";
+    modal.className = "rep-modal-overlay";
+    modal.innerHTML = [
+      '<div class="rep-modal-card">',
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">',
+      '<h3 style="margin:0;">⭐ Репутация: ' + rep + ' (' + rank + ')</h3>',
+      '<button type="button" onclick="document.getElementById(\'rep-modal-root\').remove()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>',
+      '</div>',
+      '<div style="margin-bottom:12px;">' + itemsHtml + '</div>',
+      '<div style="background:rgba(201,169,98,0.12); padding:10px; border-radius:8px; font-size:0.82rem; line-height:1.45;">',
+      '<strong>Правила рейтинга:</strong><br>',
+      '• Старт: 100 баллов (при 0 — автоматическая блокировка)<br>',
+      '• +2 за чистый стих (до 3 в день) / +5 за одобрение из карантина<br>',
+      '• −15 за попытку обойти фильтр / −25 за отклонённый стих<br>',
+      '• −30 за подтверждённую жалобу / −40 за плагиат',
+      '</div></div>'
+    ].join("");
+    document.body.appendChild(modal);
+  };
+
+  function renderProfileExtras() {
+    if (!window.firebase || !firebase.auth || !firebase.auth().currentUser) return;
+    const uid = firebase.auth().currentUser.uid;
+    const headerUser = document.querySelector(".user-badge, #header-user-info, header");
+    if (headerUser && !document.getElementById("user-rep-pill")) {
+      firebase.database().ref("users/" + uid + "/reputation").on("value", function(snap) {
+        const val = typeof snap.val() === "number" ? snap.val() : 100;
+        let pill = document.getElementById("user-rep-pill");
+        if (!pill) {
+          pill = document.createElement("span");
+          pill.id = "user-rep-pill";
+          pill.className = "reputation-badge";
+          pill.title = "Нажмите, чтобы посмотреть историю репутации";
+          pill.onclick = function() { window.openReputationModal(uid); };
+          headerUser.appendChild(pill);
+        }
+        pill.textContent = "⭐ " + val;
+      });
+    }
+
+    const adminBtns = Array.from(document.querySelectorAll("button"));
+    const adminPanelBtn = adminBtns.find(function(b) { return b.textContent.includes("Открыть админ-панель"); });
+    if (adminPanelBtn && !document.getElementById("backup-db-btn")) {
+      const bkp = document.createElement("button");
+      bkp.id = "backup-db-btn";
+      bkp.type = "button";
+      bkp.className = adminPanelBtn.className;
+      bkp.style.marginTop = "8px";
+      bkp.textContent = "💾 Скачать резервную копию базы (.json)";
+      bkp.onclick = async function() {
+        const snap = await firebase.database().ref("/").once("value");
+        const blob = new Blob([JSON.stringify(snap.val(), null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "moi-stihi-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+        a.click();
+      };
+      adminPanelBtn.parentNode.insertBefore(bkp, adminPanelBtn.nextSibling);
+    }
+  }
+  setInterval(renderProfileExtras, 1500);
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn || !btn.textContent.includes("Опубликовать")) return;
+
+    const authorshipRadio = document.querySelector('input[name="poem-authorship"]:checked');
+    const authorship = authorshipRadio ? authorshipRadio.value : "own";
+    const origInput = document.getElementById("original-author-input");
+    const origAuthor = origInput ? origInput.value.trim() : "";
+    const contentEl = document.querySelector('#poem-content, textarea[placeholder*="Текст стихотворения"]');
+    const bodyText = contentEl ? contentEl.value.toLowerCase() : "";
+
+    if (authorship === "other" && origAuthor.length < 3) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      alert("Укажите имя и фамилию настоящего автора стихотворения.");
+      return;
+    }
+
+    const checkStr = (origAuthor + " " + bodyText).toLowerCase();
+    const foundBannedAuthor = blockedSurnames.find(function(s) {
+      return s.length >= 4 && new RegExp("(^|[^а-яё])" + s + "([^а-яё]|$)", "i").test(checkStr);
+    });
+
+    if (foundBannedAuthor) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      alert("Публикация заблокирована: упоминание или произведение автора, включённого в ограничительные реестры РФ.");
+      return;
+    }
+  }, true);
+
+  setTimeout(function() {
+    if (!window.firebase || !firebase.auth || !firebase.auth().currentUser) return;
+    const uid = firebase.auth().currentUser.uid;
+    firebase.database().ref("admins/" + uid).once("value", function(snap) {
+      if (snap.val() === true) {
+        const limitTs = Date.now() - (30 * 24 * 60 * 60 * 1000);
+        firebase.database().ref("reports").once("value", function(rSnap) {
+          rSnap.forEach(function(child) {
+            const v = child.val();
+            if (v && v.status === "resolved" && v.timestamp && v.timestamp < limitTs) {
+              child.ref.remove();
+            }
+          });
+        });
+      }
+    });
+  }, 4000);
+})();
+</script>
 </body>
 </html>
