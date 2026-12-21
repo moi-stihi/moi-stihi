@@ -1,0 +1,63 @@
+name: Update Blocked Authors
+
+on:
+  schedule:
+    - cron: '0 6 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch and update registry surnames
+        run: |
+          python3 -c '
+          import json, urllib.request, re
+          from datetime import date
+
+          with open("blocked_authors.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          surnames = set(s.lower().strip() for s in data.get("surnames", []) if len(s.strip()) >= 3)
+
+          urls = [
+              "https://githubusercontent.com",
+              "https://githubusercontent.com"
+          ]
+          for url in urls:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      raw = json.loads(resp.read().decode("utf-8"))
+                      items = raw if isinstance(raw, list) else raw.get("items", raw.get("data", []))
+                      for item in items:
+                          name = str(item.get("name") or item.get("full_name") or item.get("title") or "").strip()
+                          parts = name.split()
+                          if len(parts) == 3 and all(re.match(r"^[А-ЯЁ][а-яё-]+$", p) for p in parts):
+                              surnames.add(parts[0].lower())
+                  if len(surnames) > 50:
+                      break
+              except Exception as e:
+                  print("Source unavailable:", url, e)
+
+          out = {
+              "updatedAt": str(date.today()),
+              "surnames": sorted(list(surnames))
+          }
+          with open("blocked_authors.json", "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+          print("Total surnames:", len(out["surnames"]))
+          '
+
+      - name: Commit updated list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add blocked_authors.json
+          git diff --staged --quiet || (git commit -m "Auto update blocked authors" && git push)
