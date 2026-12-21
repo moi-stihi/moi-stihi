@@ -2309,48 +2309,86 @@
   })();
 </script>
   <style>
-  .reputation-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    background: var(--bg-card, #fff);
-    border: 1px solid var(--accent, #c9a962);
-    color: var(--accent, #c9a962);
-    padding: 4px 10px;
-    border-radius: 14px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: pointer;
-    margin-left: 8px;
+  .rank-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
+    border-radius: 16px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    margin-left: 8px; border: 1.5px solid currentColor;
+    background: var(--bg-card, rgba(255,255,255,0.08)); transition: transform 0.15s;
   }
-  .reputation-badge:hover { opacity: 0.85; }
+  .rank-pill:hover { opacity: 0.88; transform: translateY(-1px); }
+  .rank-bronze { color: #b07d56; }
+  .rank-silver { color: #7f8c9a; }
+  .rank-gold   { color: #c9a962; box-shadow: 0 0 8px rgba(201,169,98,0.25); }
+  .rank-emperor {
+    color: #e05a47;
+    background: linear-gradient(135deg, rgba(201,169,98,0.18), rgba(224,90,71,0.18));
+    box-shadow: 0 0 10px rgba(224,90,71,0.28);
+  }
+  .feed-rank-tag {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem;
+    font-weight: 600; padding: 1px 7px; border-radius: 10px;
+    border: 1px solid currentColor; margin-left: 6px; vertical-align: middle;
+  }
   .authorship-box {
-    margin: 10px 0;
-    padding: 10px;
-    border: 1px solid var(--border, #e0d8c8);
-    border-radius: 8px;
-    background: var(--bg-page, #faf9f6);
-    font-size: 0.9rem;
+    margin: 10px 0; padding: 10px; border: 1px solid var(--border, #d8d0c5);
+    border-radius: 8px; background: var(--bg-page, transparent);
+    color: var(--text-main, inherit); font-size: 0.9rem;
   }
   .rep-modal-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 14px;
   }
   .rep-modal-card {
-    background: var(--bg-card, #fff); color: var(--text-main, #2c2a29);
-    max-width: 460px; width: 100%; border-radius: 12px; padding: 20px;
-    border-top: 4px solid var(--accent, #c9a962); max-height: 85vh; overflow-y: auto;
+    background: var(--bg-card, #ffffff); color: var(--text-main, #222222);
+    border: 1px solid var(--border, #cccccc); max-width: 500px; width: 100%;
+    border-radius: 14px; padding: 20px; border-top: 4px solid var(--accent, #c9a962);
+    max-height: 88vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+  .rep-progress-bg {
+    width: 100%; height: 10px; border-radius: 6px;
+    background: rgba(128,128,128,0.2); overflow: hidden; margin: 8px 0 14px;
+  }
+  .rep-progress-fill {
+    height: 100%; background: linear-gradient(90deg, #b07d56, #c9a962, #e05a47);
+    transition: width 0.3s ease;
+  }
+  .league-card {
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 6px;
+    border: 1px solid var(--border, rgba(128,128,128,0.25));
+    background: var(--bg-page, rgba(128,128,128,0.06)); font-size: 0.83rem; line-height: 1.4;
+  }
+  .league-card.active-league {
+    border-color: var(--accent, #c9a962); box-shadow: inset 0 0 0 1px var(--accent, #c9a962);
   }
   .rep-history-item {
     display: flex; justify-content: space-between; padding: 6px 0;
-    border-bottom: 1px solid var(--border, #eee); font-size: 0.85rem;
+    border-bottom: 1px solid var(--border, rgba(128,128,128,0.2)); font-size: 0.84rem;
   }
-  .rep-plus { color: #2e7d32; font-weight: bold; }
-  .rep-minus { color: #c62828; font-weight: bold; }
+  .rep-plus { color: #2e9e44; font-weight: bold; }
+  .rep-minus { color: #e04f4f; font-weight: bold; }
+  .rep-admin-box {
+    margin-top: 14px; padding: 12px; border-radius: 10px;
+    border: 1px dashed var(--accent, #c9a962); background: var(--bg-page, rgba(201,169,98,0.08));
+  }
+  .rep-input {
+    width: 100%; padding: 7px 9px; margin-top: 6px; border-radius: 6px;
+    border: 1px solid var(--border, #888); background: var(--bg-card, #fff);
+    color: var(--text-main, #222); box-sizing: border-box; font-size: 0.88rem;
+  }
 </style>
 <script>
 (function() {
   let blockedSurnames = [];
+  let usersCache = {};
+  let isCurrentUserAdmin = false;
+
+  function getRankInfo(rep) {
+    const score = typeof rep === "number" ? rep : 100;
+    if (score >= 400) return { id: "emperor", icon: "🔥", name: "Император слога", cls: "rank-emperor" };
+    if (score >= 250) return { id: "gold",    icon: "👑", name: "Золотой венец",   cls: "rank-gold" };
+    if (score >= 150) return { id: "silver",  icon: "📜", name: "Серебряный свиток", cls: "rank-silver" };
+    return                   { id: "bronze",  icon: "✒️", name: "Бронзовое перо",  cls: "rank-bronze" };
+  }
 
   function fixPolicyLinks() {
     document.querySelectorAll('a[href*="privacy.html"], a[href*="terms.html"]').forEach(function(link) {
@@ -2369,6 +2407,56 @@
       }
     }).catch(function() {});
 
+  function watchUsersAndAdmin() {
+    if (!window.firebase || !firebase.database) return;
+    firebase.database().ref("users").on("value", function(snap) {
+      usersCache = snap.val() || {};
+      decorateFeedRanks();
+    });
+    if (firebase.auth && firebase.auth().currentUser) {
+      const uid = firebase.auth().currentUser.uid;
+      firebase.database().ref("admins/" + uid).on("value", function(s) {
+        isCurrentUserAdmin = s.val() === true;
+      });
+    }
+  }
+  setTimeout(watchUsersAndAdmin, 1200);
+
+  function decorateFeedRanks() {
+    const currentUid = (window.firebase && firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
+    document.querySelectorAll(".poem-author-row, .poem-author, .comment-author").forEach(function(el) {
+      const text = el.textContent || "";
+      let matchedUid = null;
+      for (const uid in usersCache) {
+        const u = usersCache[uid];
+        if (u && u.username && text.includes(u.username)) {
+          matchedUid = uid;
+          break;
+        }
+      }
+      if (!matchedUid) return;
+      const userObj = usersCache[matchedUid];
+      const existingTag = el.querySelector(".feed-rank-tag");
+
+      const isHiddenForViewer = userObj.hideRank === true && matchedUid !== currentUid;
+      if (isHiddenForViewer) {
+        if (existingTag) existingTag.remove();
+        return;
+      }
+
+      const rank = getRankInfo(userObj.reputation);
+      if (!existingTag) {
+        const tag = document.createElement("span");
+        tag.className = "feed-rank-tag " + rank.cls;
+        tag.textContent = rank.icon + " " + rank.name;
+        el.appendChild(tag);
+      } else {
+        existingTag.className = "feed-rank-tag " + rank.cls;
+        existingTag.textContent = rank.icon + " " + rank.name;
+      }
+    });
+  }
+  setInterval(decorateFeedRanks, 1800);
   function injectAuthorshipControls() {
     const bodyArea = document.querySelector('#poem-content, textarea[placeholder*="Текст стихотворения"]');
     if (!bodyArea || document.getElementById("authorship-selector-box")) return;
@@ -2381,7 +2469,7 @@
       '<label style="margin-right:14px; cursor:pointer;"><input type="radio" name="poem-authorship" value="own" checked> Моё стихотворение</label>',
       '<label style="cursor:pointer;"><input type="radio" name="poem-authorship" value="other"> Чужое / Классика</label>',
       '<div id="original-author-wrap" style="display:none; margin-top:8px;">',
-      '<input type="text" id="original-author-input" placeholder="Укажите имя и фамилию настоящего автора (например: С. А. Есенин)" style="width:100%; padding:8px; border-radius:6px; border:1px solid #ccc;">',
+      '<input type="text" id="original-author-input" class="rep-input" placeholder="Укажите имя и фамилию настоящего автора (например: С. А. Есенин)">',
       '</div>'
     ].join("");
     bodyArea.parentNode.insertBefore(box, bodyArea);
@@ -2414,13 +2502,35 @@
     await userRef.update(updates);
   };
 
+  window.applyAdminRepChange = async function() {
+    const targetUid = document.getElementById("admin-rep-user").value;
+    const delta = parseInt(document.getElementById("admin-rep-delta").value, 10);
+    const reason = (document.getElementById("admin-rep-reason").value || "").trim() || "Корректировка администратором";
+    if (!targetUid || isNaN(delta) || delta === 0) {
+      alert("Выберите пользователя и укажите число баллов (например: 400 или -30).");
+      return;
+    }
+    await window.updateUserReputation(targetUid, delta, reason);
+    alert("Рейтинг успешно обновлён!");
+    window.openReputationModal(firebase.auth().currentUser.uid);
+  };
+
+  window.toggleHideMyRank = async function(checked) {
+    if (!window.firebase || !firebase.auth().currentUser) return;
+    const uid = firebase.auth().currentUser.uid;
+    await firebase.database().ref("users/" + uid + "/hideRank").set(Boolean(checked));
+    decorateFeedRanks();
+  };
+
   window.openReputationModal = async function(uid) {
     if (!uid || !window.firebase) return;
     const snap = await firebase.database().ref("users/" + uid).once("value");
     const data = snap.val() || {};
     const rep = typeof data.reputation === "number" ? data.reputation : 100;
-    const rank = rep >= 300 ? "Мастер слова" : rep >= 150 ? "Признанный поэт" : "Автор";
+    const rank = getRankInfo(rep);
+    const pct = Math.min(100, Math.round((rep / 500) * 100));
     const history = Array.isArray(data.ratingHistory) ? data.ratingHistory : [];
+    const hideChecked = data.hideRank === true ? "checked" : "";
 
     const oldModal = document.getElementById("rep-modal-root");
     if (oldModal) oldModal.remove();
@@ -2429,31 +2539,60 @@
       ? history.map(function(h) {
           const cls = h.delta >= 0 ? "rep-plus" : "rep-minus";
           const sign = h.delta >= 0 ? "+" + h.delta : h.delta;
-          return '<div class="rep-history-item"><span>' + h.reason + ' <small style="opacity:0.6">(' + h.date + ')</small></span><span class="' + cls + '">' + sign + '</span></div>';
+          return '<div class="rep-history-item"><span>' + h.reason + ' (' + h.date + ')</span><span class="' + cls + '">' + sign + '</span></div>';
         }).join("")
-      : '<div style="opacity:0.7; font-size:0.9rem; padding:8px 0;">История пока пуста. Стартовый баланс: 100 баллов.</div>';
+      : '<div style="opacity:0.7; font-size:0.86rem; padding:6px 0;">История пока пуста. Стартовый баланс: 100 баллов.</div>';
+
+    let adminHtml = "";
+    if (isCurrentUserAdmin) {
+      const options = Object.keys(usersCache).map(function(uId) {
+        const u = usersCache[uId];
+        const uName = (u && u.username) ? u.username : uId.slice(0, 8);
+        const uRep = (u && typeof u.reputation === "number") ? u.reputation : 100;
+        const hiddenNote = (u && u.hideRank) ? " [скрыт]" : "";
+        return '<option value="' + uId + '">' + uName + ' (' + uRep + ' б.' + hiddenNote + ')</option>';
+      }).join("");
+
+      adminHtml = [
+        '<div class="rep-admin-box">',
+        '<div style="font-weight:700; margin-bottom:4px;">🛡️ Админ-управление рангом</div>',
+        '<select id="admin-rep-user" class="rep-input">' + options + '</select>',
+        '<input type="number" id="admin-rep-delta" class="rep-input" placeholder="Баллы (например: 400 или -30)">',
+        '<input type="text" id="admin-rep-reason" class="rep-input" placeholder="Причина начисления / списания">',
+        '<button type="button" onclick="window.applyAdminRepChange()" style="margin-top:8px; width:100%; padding:8px; background:var(--accent,#c9a962); color:#fff; border:none; border-radius:6px; font-weight:700; cursor:pointer;">Применить баллы</button>',
+        '</div>'
+      ].join("");
+    }
 
     const modal = document.createElement("div");
     modal.id = "rep-modal-root";
     modal.className = "rep-modal-overlay";
     modal.innerHTML = [
       '<div class="rep-modal-card">',
-      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">',
-      '<h3 style="margin:0;">⭐ Репутация: ' + rep + ' (' + rank + ')</h3>',
-      '<button type="button" onclick="document.getElementById(\'rep-modal-root\').remove()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>',
+      '<div style="display:flex; justify-content:space-between; align-items:center;">',
+      '<h3 style="margin:0;">' + rank.icon + ' ' + rank.name + ' (' + rep + ' / 500)</h3>',
+      '<button type="button" onclick="document.getElementById(\'rep-modal-root\').remove()" style="border:none; background:none; color:inherit; font-size:1.3rem; cursor:pointer;">✕</button>',
       '</div>',
-      '<div style="margin-bottom:12px;">' + itemsHtml + '</div>',
-      '<div style="background:rgba(201,169,98,0.12); padding:10px; border-radius:8px; font-size:0.82rem; line-height:1.45;">',
-      '<strong>Правила рейтинга:</strong><br>',
-      '• Старт: 100 баллов (при 0 — автоматическая блокировка)<br>',
-      '• +2 за чистый стих (до 3 в день) / +5 за одобрение из карантина<br>',
-      '• −15 за попытку обойти фильтр / −25 за отклонённый стих<br>',
-      '• −30 за подтверждённую жалобу / −40 за плагиат',
-      '</div></div>'
+      '<div class="rep-progress-bg"><div class="rep-progress-fill" style="width:' + pct + '%;"></div></div>',
+      '<label style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:0.88rem; cursor:pointer;">',
+      '<input type="checkbox" ' + hideChecked + ' onchange="window.toggleHideMyRank(this.checked)">',
+      '<span>Скрывать мой ранг от других пользователей в ленте</span>',
+      '</label>',
+      '<div style="font-weight:700; margin-bottom:6px; font-size:0.9rem;">🏆 Шкала лиг и наград:</div>',
+      '<div class="league-card ' + (rank.id === 'bronze' ? 'active-league' : '') + '"><strong>✒️ Бронзовое перо (1–149):</strong> Старт автора, публикация стихов до 10 000 символов.</div>',
+      '<div class="league-card ' + (rank.id === 'silver' ? 'active-league' : '') + '"><strong>📜 Серебряный свиток (150–249):</strong> Статус «Признанный поэт» и серебряный знак в ленте.</div>',
+      '<div class="league-card ' + (rank.id === 'gold' ? 'active-league' : '') + '"><strong>👑 Золотой венец (250–399):</strong> «Мастер слова», закрепление лучшего стиха и лимит до 15 000 символов.</div>',
+      '<div class="league-card ' + (rank.id === 'emperor' ? 'active-league' : '') + '"><strong>🔥 Император слога (400–500):</strong> Высший титул легенды площадки и рубиново-золотой знак.</div>',
+      '<div style="font-weight:700; margin:12px 0 6px; font-size:0.9rem;">📜 История начислений:</div>',
+      '<div style="margin-bottom:10px;">' + itemsHtml + '</div>',
+      '<div style="background:rgba(201,169,98,0.12); padding:8px 10px; border-radius:8px; font-size:0.8rem; line-height:1.4;">',
+      '<strong>Правила:</strong> +2 за чистый стих (до 3/день), +5 за одобрение модератором. Штрафы: −15 обход фильтра, −25 отклонённый стих, −30 жалоба, −40 плагиат. При 0 — автобан.',
+      '</div>',
+      adminHtml,
+      '</div>'
     ].join("");
     document.body.appendChild(modal);
   };
-
   function renderProfileExtras() {
     if (!window.firebase || !firebase.auth || !firebase.auth().currentUser) return;
     const uid = firebase.auth().currentUser.uid;
@@ -2461,16 +2600,17 @@
     if (headerUser && !document.getElementById("user-rep-pill")) {
       firebase.database().ref("users/" + uid + "/reputation").on("value", function(snap) {
         const val = typeof snap.val() === "number" ? snap.val() : 100;
+        const rank = getRankInfo(val);
         let pill = document.getElementById("user-rep-pill");
         if (!pill) {
           pill = document.createElement("span");
           pill.id = "user-rep-pill";
-          pill.className = "reputation-badge";
-          pill.title = "Нажмите, чтобы посмотреть историю репутации";
+          pill.title = "Нажмите, чтобы открыть шкалу лиг, награды и настройки ранга";
           pill.onclick = function() { window.openReputationModal(uid); };
           headerUser.appendChild(pill);
         }
-        pill.textContent = "⭐ " + val;
+        pill.className = "rank-pill " + rank.cls;
+        pill.textContent = rank.icon + " " + rank.name + " (" + val + ")";
       });
     }
 
@@ -2516,7 +2656,9 @@
 
     const checkStr = (origAuthor + " " + bodyText).toLowerCase();
     const foundBannedAuthor = blockedSurnames.find(function(s) {
-      return s.length >= 4 && new RegExp("(^|[^а-яё])" + s + "([^а-яё]|$)", "i").test(checkStr);
+      if (s.length < 4) return false;
+      const words = checkStr.split(/[^а-яёa-z0-9-]+/);
+      return words.includes(s);
     });
 
     if (foundBannedAuthor) {
