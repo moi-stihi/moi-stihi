@@ -92,7 +92,8 @@
       gap: 10px;
       min-width: 0;
     }
-.reply-item {
+
+    .reply-item {
       margin-left: 16px;
       margin-top: 6px;
       padding: 8px 10px;
@@ -112,6 +113,7 @@
       color: var(--danger);
       border: 1px solid var(--danger);
     }
+
     .user-badge {
       font-size: 0.85rem;
       color: var(--text-muted);
@@ -120,7 +122,8 @@
       white-space: nowrap;
       max-width: 150px;
     }
-.container {
+
+    .container {
       max-width: 760px;
       width: 100%;
       margin: 20px auto;
@@ -161,6 +164,22 @@
       font-size: 0.88rem;
       color: var(--text-muted);
       margin-bottom: 5px;
+    }
+
+    .check-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: auto;
+      margin-top: 3px;
+      flex-shrink: 0;
     }
 
     input[type="text"],
@@ -258,7 +277,8 @@
       color: var(--text-main);
       margin: 0;
     }
-.poem-body-wrap {
+
+    .poem-body-wrap {
       position: relative;
       margin-bottom: 14px;
     }
@@ -309,6 +329,7 @@
       text-align: center;
       margin-top: 8px;
     }
+
     .poem-author-row {
       display: flex;
       flex-wrap: wrap;
@@ -478,6 +499,18 @@
       border-left: 3px solid var(--accent);
     }
 
+    .doc-links {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .doc-links a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
     .hidden { display: none !important; }
 
     @media (min-width: 768px) {
@@ -517,33 +550,33 @@
       <!-- Форма входа -->
       <form id="form-login" onsubmit="handleLogin(event)">
         <h2>Добро пожаловать</h2>
-        <p class="subtitle">Войдите, чтобы публиковать стихи, ставить реакции и комментировать</p>
+        <p class="subtitle">Вход по никнейму (для админа доступен email). Персональные данные не запрашиваются.</p>
         <div class="form-group">
-          <label for="login-email">Email *</label>
-          <input type="email" id="login-email" placeholder="example@gmail.com" required>
+          <label for="login-identity">Никнейм или Email *</label>
+          <input type="text" id="login-identity" placeholder="poet_1234 или admin@example.com" required>
         </div>
         <div class="form-group">
           <label for="login-password">Пароль *</label>
-           <input type="password" id="login-password" autocomplete="new-password" placeholder="Введите пароль" required>
+          <input type="password" id="login-password" autocomplete="current-password" placeholder="Введите пароль" required>
           <label style="margin-top:6px; font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
             <input type="checkbox" onchange="document.getElementById('login-password').type = this.checked ? 'text' : 'password'"> Показать пароль
           </label>
         </div>
         <button type="submit" class="btn btn-primary btn-block">Войти</button>
-<button type="button" class="btn btn-outline btn-block" style="margin-top: 8px;" onclick="handleResetPassword()">Забыли пароль?</button>
+        <button type="button" class="btn btn-outline btn-block" style="margin-top: 8px;" onclick="handleResetPassword()">Забыли пароль? (для email-аккаунта)</button>
       </form>
 
       <!-- Форма регистрации -->
       <form id="form-register" class="hidden" onsubmit="handleRegister(event)">
-        <h2>Регистрация</h2>
-        <p class="subtitle">Юзернейм создастся автоматически, имя и юзернейм можно менять в настройках</p>
+        <h2>Регистрация (18+)</h2>
+        <p class="subtitle">Только никнейм и пароль. Email, телефон и ФИО не требуются.</p>
         <div class="form-group">
-          <label for="reg-name">Имя *</label>
-          <input type="text" id="reg-name" placeholder="Как вас подписать" required>
+          <label for="reg-name">Отображаемое имя *</label>
+          <input type="text" id="reg-name" placeholder="Как вас подписать" maxlength="40" required>
         </div>
         <div class="form-group">
-          <label for="reg-email">Email *</label>
-          <input type="email" id="reg-email" placeholder="example@gmail.com" required>
+          <label for="reg-username">Никнейм (латиница, цифры, _) *</label>
+          <input type="text" id="reg-username" placeholder="например, poet_2026" minlength="3" maxlength="20" required>
         </div>
         <div class="form-group">
           <label for="reg-password">Придумайте пароль *</label>
@@ -553,8 +586,20 @@
           <label for="reg-password-confirm">Подтвердите пароль *</label>
           <input type="password" id="reg-password-confirm" minlength="4" placeholder="Повторите пароль" required>
         </div>
+        <label class="check-label">
+          <input type="checkbox" id="reg-age" required>
+          <span>Мне исполнилось 18 лет</span>
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="reg-terms" required>
+          <span>Принимаю <a href="terms.html" target="_blank" style="color:var(--accent);">Правила площадки</a> и согласен на обработку анонимных данных профиля</span>
+        </label>
         <button type="submit" class="btn btn-primary btn-block">Создать аккаунт</button>
       </form>
+
+      <div class="doc-links">
+        <a href="privacy.html" target="_blank">Политика конфиденциальности</a> · <a href="terms.html" target="_blank">Правила 18+</a>
+      </div>
 
       <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center;">
         <button type="button" class="btn btn-accent-outline btn-block" onclick="enterAsGuest()">Войти как гость</button>
@@ -591,13 +636,14 @@
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
         <button type="button" class="btn btn-outline btn-sm" onclick="navigate('feed')">← Назад в ленту</button>
- <button type="button" id="author-report-user-btn" class="btn btn-danger-outline btn-sm hidden" onclick="reportCurrentAuthor()">Пожаловаться на автора</button>
+        <button type="button" id="author-report-user-btn" class="btn btn-danger-outline btn-sm hidden" onclick="reportCurrentAuthor()">Пожаловаться на автора</button>
       </div>
       <div id="author-profile-header"></div>
     </div>
     <div id="author-poems-list"></div>
   </section>
-<!-- Редактор стихотворения (создание и редактирование) -->
+
+  <!-- Редактор стихотворения -->
   <section id="screen-editor" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
@@ -607,11 +653,11 @@
       <form onsubmit="handlePublishPoem(event)">
         <div class="form-group">
           <label for="poem-title">Название *</label>
-          <input type="text" id="poem-title" placeholder="Введите заголовок" required>
+          <input type="text" id="poem-title" placeholder="Введите заголовок" maxlength="140" required>
         </div>
         <div class="form-group">
           <label for="poem-content">Текст стихотворения *</label>
-          <textarea id="poem-content" placeholder="Напишите ваши строки..." required></textarea>
+          <textarea id="poem-content" placeholder="Напишите ваши строки..." maxlength="15000" required></textarea>
         </div>
         <div class="form-group">
           <label for="poem-visibility">Видимость *</label>
@@ -651,7 +697,7 @@
       <div class="form-group">
         <label for="settings-name">Ваше отображаемое имя</label>
         <div class="btn-row" style="margin-top: 0;">
-          <input type="text" id="settings-name" placeholder="Ваше имя" style="flex: 1;">
+          <input type="text" id="settings-name" placeholder="Ваше имя" maxlength="40" style="flex: 1;">
           <button type="button" class="btn btn-primary" onclick="saveDisplayName()">Сохранить имя</button>
         </div>
       </div>
@@ -680,13 +726,18 @@
       </div>
 
       <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border);">
-        <button type="button" class="btn btn-danger-outline btn-block" onclick="logoutToAuth()">Выйти из аккаунта</button>
-<button type="button" class="btn btn-outline btn-block" style="margin-bottom: 10px;" onclick="exportMyPoemsTxt()">📥 Скачать мои стихи файлом (.txt)</button>
+        <button type="button" class="btn btn-outline btn-block" style="margin-bottom: 10px;" onclick="exportMyPoemsTxt()">📥 Скачать мои стихи файлом (.txt)</button>
+        <button type="button" class="btn btn-danger-outline btn-block" style="margin-bottom: 10px;" onclick="logoutToAuth()">Выйти из аккаунта</button>
+        <button type="button" class="btn btn-danger btn-block" onclick="deleteAccountPermanently()">Удалить аккаунт навсегда</button>
+      </div>
+
+      <div class="doc-links">
+        <a href="privacy.html" target="_blank">Политика конфиденциальности</a> · <a href="terms.html" target="_blank">Правила 18+</a>
       </div>
     </div>
   </section>
 
-  <!-- Админ-панель (только жалобы и цензура) -->
+  <!-- Админ-панель -->
   <section id="screen-admin" class="hidden">
     <div class="card">
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
@@ -697,7 +748,7 @@
       <div class="tabs">
         <button class="tab-btn active" id="admin-tab-reports" onclick="switchAdminTab('reports')">Жалобы</button>
         <button class="tab-btn" id="admin-tab-censorship" onclick="switchAdminTab('censorship')">Цензура (стоп-слова)</button>
-<button class="tab-btn" id="admin-tab-users" onclick="switchAdminTab('users')">Пользователи (Бан / Мут)</button>
+        <button class="tab-btn" id="admin-tab-users" onclick="switchAdminTab('users')">Пользователи (Бан / Мут)</button>
       </div>
 
       <div id="admin-reports-view">
@@ -711,14 +762,13 @@
           <input type="text" id="new-bad-word" placeholder="Введите запрещённое слово" style="flex: 1;">
           <button type="button" class="btn btn-primary" onclick="addBadWord()">Добавить</button>
         </div>
-      </div>
         <div id="bad-words-list"></div>
       </div>
-<div id="admin-users-view" class="hidden">
-     <p class="subtitle">Управление ограничениями: мут (запрет комментариев и ответов) или полный бан на время / навсегда</p>
-     <div id="admin-users-list"></div>
-   </div>
- </div>
+
+      <div id="admin-users-view" class="hidden">
+        <p class="subtitle">Управление ограничениями: мут (запрет комментариев и ответов) или полный бан на время / навсегда</p>
+        <div id="admin-users-list"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -768,7 +818,7 @@
   </div>
 </div>
 
-<!-- Модальное окно списка лайкнувших (до 10 человек) -->
+<!-- Модальное окно списка лайкнувших -->
 <div id="likes-modal" class="modal-backdrop hidden">
   <div class="modal-card">
     <h3>Кому понравилось</h3>
@@ -779,40 +829,37 @@
     </div>
   </div>
 </div>
+
 <script>
   (function() {
     var h = "https://www.";
     var d = "gstatic" + ".com/firebasejs/10.12.2/";
     document.write('<script src="' + h + d + 'firebase-app-compat.js"><\/script>');
     document.write('<script src="' + h + d + 'firebase-auth-compat.js"><\/script>');
- document.write('<script src="' + h + d + 'firebase-database-compat.js"><\/script>');
+    document.write('<script src="' + h + d + 'firebase-database-compat.js"><\/script>');
   })();
 </script>
 <script>
-
-// === ГЛАВНЫЕ НАСТРОЙКИ АДМИНИСТРАТОРА ===
   const ADMIN_EMAIL = "Yakov.perelyaev2006@gmail.com";
-
-  // Стартовый список стоп-слов
+  const ANON_DOMAIN = "moistihi.local";
   const DEFAULT_BAD_WORDS = ["дурак", "идиот", "мат1", "мат2"];
-
-  // Эмодзи-реакции для стихов
   const REACTION_EMOJIS = ["❤️", "🔥", "😢", "👏", "✨"];
-
- const FIREBASE_DB_URL = "https://" + "my-poems-site-default-rtdb.europe-west1." + "firebasedatabase.app";
+  const RESERVED_USERNAMES = ["admin", "administrator", "moder", "moderator", "support", "root", "system", "guest"];
   const LOCAL_SESSION_KEY = "moi_stihi_session_v2";
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBSId02THMqEuGcktSYUjqzY4I0zF4BSK4",
-  authDomain: "my-poems-site.firebaseapp.com",
-  databaseURL: "https://my-poems-site-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "my-poems-site",
-  storageBucket: "my-poems-site.firebasestorage.app",
-  messagingSenderId: "9380148412",
-  appId: "1:9380148412:web:10bd59643b9a49ecd00cb9",
-  measurementId: "G-EEKWKWBHZG"
-};
-let state = {
+  const DRAFT_AUTOSAVE_KEY = "moi_stihi_autosave_draft";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBSId02THMqEuGcktSYUjqzY4I0zF4BSK4",
+    authDomain: "my-poems-site.firebaseapp.com",
+    databaseURL: "https://my-poems-site-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "my-poems-site",
+    storageBucket: "my-poems-site.firebasestorage.app",
+    messagingSenderId: "9380148412",
+    appId: "1:9380148412:web:10bd59643b9a49ecd00cb9",
+    measurementId: "G-EEKWKWBHZG"
+  };
+
+  let state = {
     currentUser: null,
     feedTab: "all",
     adminTab: "reports",
@@ -828,8 +875,10 @@ let state = {
     reports: [],
     badWords: []
   };
-let auth = null;
+
+  let auth = null;
   let db = null;
+  let listenersAttached = false;
 
   function initFirebaseServices() {
     if (window.firebase) {
@@ -851,9 +900,27 @@ let auth = null;
     return db;
   }
 
-  function generateUsername() {
-    const num = Math.floor(1000 + Math.random() * 9000);
-    return "poet_" + num;
+  function sanitizeUsername(raw) {
+    const clean = String(raw || "").trim().toLowerCase().replace(/^@+/, "");
+    return clean;
+  }
+
+  function validateUsername(clean) {
+    if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
+      return "Никнейм должен содержать от 3 до 20 символов (только латинские буквы, цифры и _).";
+    }
+    if (RESERVED_USERNAMES.some(r => clean === r || clean.startsWith(r + "_"))) {
+      return "Этот никнейм зарезервирован и недоступен.";
+    }
+    return null;
+  }
+
+  function identityToAuthEmail(identity) {
+    const trimmed = String(identity || "").trim();
+    if (trimmed.includes("@")) {
+      return trimmed.toLowerCase();
+    }
+    return sanitizeUsername(trimmed) + "@" + ANON_DOMAIN;
   }
 
   function isAdminUser(user) {
@@ -893,8 +960,6 @@ let auth = null;
     if (!document.getElementById("screen-drafts").classList.contains("hidden")) renderDraftsAndMyPoems();
     if (!document.getElementById("screen-admin").classList.contains("hidden")) renderAdmin();
   }
-
-  let listenersAttached = false;
 
   async function loadData() {
     loadLocalSession();
@@ -968,7 +1033,7 @@ let auth = null;
     const database = getFirebaseDb();
     if (!database || !uid || uid === "guest") return;
 
-    database.ref(`drafts/${uid}`).on("value", snap => {
+    database.ref("drafts/" + uid).on("value", snap => {
       const dVal = snap.val() || {};
       state.drafts = Object.keys(dVal).map(did => ({ ...dVal[did], id: did, authorId: uid }));
       refreshActiveScreen();
@@ -983,14 +1048,28 @@ let auth = null;
     }
   }
 
-  async function saveData() {
-    saveLocalSession();
+  function normalizeForFilter(text) {
+    const map = {
+      "a": "а", "e": "е", "o": "о", "p": "р", "c": "с", "x": "х", "y": "у", "k": "к", "m": "м", "t": "т", "b": "в", "h": "н",
+      "0": "о", "3": "з", "6": "б"
+    };
+    return String(text || "")
+      .toLowerCase()
+      .replace(/[aeopcxymkthb036]/g, ch => map[ch] || ch)
+      .replace(/[^a-zа-яё0-9]/gi, "");
   }
+
+  function containsLink(text) {
+    return /(https?:\/\/|www\.|[a-z0-9-]+\.(ru|com|net|org|io|me|t\.me|рф|su|xyz|info|biz)\b)/i.test(String(text || ""));
+  }
+
   function containsBadWords(text) {
-    const normalized = text.toLowerCase();
+    const rawLower = String(text || "").toLowerCase();
+    const compact = normalizeForFilter(text);
     for (const word of state.badWords) {
-      const clean = word.trim().toLowerCase();
-      if (clean && normalized.includes(clean)) {
+      const clean = String(word || "").trim().toLowerCase();
+      if (!clean) continue;
+      if (rawLower.includes(clean) || compact.includes(normalizeForFilter(clean))) {
         return clean;
       }
     }
@@ -1010,7 +1089,7 @@ let auth = null;
       }
     });
   }
- // Темы оформления
+
   function applyTheme() {
     const btn = document.getElementById("header-theme-btn");
     if (state.theme === "parchment") {
@@ -1028,7 +1107,7 @@ let auth = null;
   function setTheme(themeName) {
     state.theme = themeName;
     applyTheme();
-    saveData();
+    saveLocalSession();
   }
 
   function cycleTheme() {
@@ -1037,7 +1116,6 @@ let auth = null;
     setTheme(next);
   }
 
-  // Авторизация и регистрация
   function switchAuthTab(tab) {
     document.getElementById("tab-login-btn").classList.toggle("active", tab === "login");
     document.getElementById("tab-register-btn").classList.toggle("active", tab === "register");
@@ -1045,21 +1123,7 @@ let auth = null;
     document.getElementById("form-register").classList.toggle("hidden", tab !== "register");
   }
 
-
-  function enterApp() {
-    const isGuest = state.currentUser.isGuest;
-    document.getElementById("header-user-badge").textContent = isGuest
-      ? "Гость"
-      : `${state.currentUser.name} (@${state.currentUser.username})`;
-
-    document.getElementById("bottom-nav").classList.toggle("hidden", isGuest);
-    document.getElementById("guest-banner").classList.toggle("hidden", !isGuest);
-    document.getElementById("feed-tab-subs").classList.toggle("hidden", isGuest);
-
-    if (isGuest) state.feedTab = "all";
-    navigate("feed");
-  }
-function checkUserModeration(userRecord) {
+  function checkUserModeration(userRecord) {
     if (!userRecord) return null;
     const now = Date.now();
     if (userRecord.bannedForever) {
@@ -1080,35 +1144,59 @@ function checkUserModeration(userRecord) {
     e.preventDefault();
     const a = getFirebaseAuth();
     const database = getFirebaseDb();
+
     const name = document.getElementById("reg-name").value.trim();
-    const email = document.getElementById("reg-email").value.trim();
+    const username = sanitizeUsername(document.getElementById("reg-username").value);
     const password = document.getElementById("reg-password").value;
     const confirm = document.getElementById("reg-password-confirm").value;
+    const ageOk = document.getElementById("reg-age").checked;
+    const termsOk = document.getElementById("reg-terms").checked;
+
+    if (!ageOk || !termsOk) {
+      alert("Подтвердите возраст 18+ и принятие правил площадки.");
+      return;
+    }
+
+    const userErr = validateUsername(username);
+    if (userErr) {
+      alert(userErr);
+      return;
+    }
+
+    if (containsBadWords(name + " " + username) || containsLink(name)) {
+      alert("Имя или никнейм содержат запрещённые слова или ссылки.");
+      return;
+    }
+
+    if (state.users.some(u => String(u.username || "").toLowerCase() === username)) {
+      alert("Этот никнейм уже занят.");
+      return;
+    }
 
     if (password !== confirm) {
       alert("Пароли не совпадают!");
       return;
     }
 
-    try {
-      const cred = await a.createUserWithEmailAndPassword(email, password);
-      let username = generateUsername();
-      while (state.users.some(u => u.username === username)) {
-        username = generateUsername();
-      }
+    const technicalEmail = username + "@" + ANON_DOMAIN;
 
+    try {
+      const cred = await a.createUserWithEmailAndPassword(technicalEmail, password);
       const newUser = {
         id: cred.user.uid,
         name,
         username,
+        ageVerified18: true,
+        acceptedTermsAt: Date.now(),
+        reputation: 100,
         following: []
       };
 
-      await database.ref(`users/${cred.user.uid}`).set(newUser);
+      await database.ref("users/" + cred.user.uid).set(newUser);
       state.currentUser = {
         id: newUser.id,
         name: newUser.name,
-        email,
+        email: "",
         username: newUser.username,
         isGuest: false
       };
@@ -1125,25 +1213,25 @@ function checkUserModeration(userRecord) {
     e.preventDefault();
     const a = getFirebaseAuth();
     const database = getFirebaseDb();
-    const email = document.getElementById("login-email").value.trim();
+    const identity = document.getElementById("login-identity").value.trim();
     const password = document.getElementById("login-password").value;
+    const isEmailLogin = identity.includes("@");
+    const authEmail = identityToAuthEmail(identity);
 
     try {
-      const cred = await a.signInWithEmailAndPassword(email, password);
+      const cred = await a.signInWithEmailAndPassword(authEmail, password);
       await loadData();
       let user = state.users.find(u => u.id === cred.user.uid);
       if (!user) {
-        let username = generateUsername();
-        while (state.users.some(u => u.username === username)) {
-          username = generateUsername();
-        }
+        const fallbackUsername = isEmailLogin ? "admin_" + cred.user.uid.slice(0, 4) : sanitizeUsername(identity);
         user = {
           id: cred.user.uid,
-          name: email.split("@")[0],
-          username,
+          name: isEmailLogin ? "Администратор" : fallbackUsername,
+          username: fallbackUsername,
+          reputation: 100,
           following: []
         };
-        await database.ref(`users/${cred.user.uid}`).set(user);
+        await database.ref("users/" + cred.user.uid).set(user);
       }
 
       const banMsg = checkUserModeration(user);
@@ -1156,7 +1244,7 @@ function checkUserModeration(userRecord) {
       state.currentUser = {
         id: user.id,
         name: user.name,
-        email,
+        email: isEmailLogin ? authEmail : "",
         username: user.username,
         isGuest: false
       };
@@ -1165,20 +1253,20 @@ function checkUserModeration(userRecord) {
       e.target.reset();
       enterApp();
     } catch (err) {
-      alert("Ошибка входа: неверный Email или пароль.");
+      alert("Ошибка входа: проверьте никнейм/email и пароль.");
     }
   }
 
   async function handleResetPassword() {
     const a = getFirebaseAuth();
-    const email = document.getElementById("login-email").value.trim();
-    if (!email) {
-      alert("Введите ваш Email в поле выше, чтобы отправить письмо для сброса пароля.");
+    const identity = document.getElementById("login-identity").value.trim();
+    if (!identity.includes("@")) {
+      alert("Сброс по письму доступен только для email-аккаунтов (например, администратора).");
       return;
     }
     try {
-      await a.sendPasswordResetEmail(email);
-      alert("Письмо для сброса пароля отправлено на " + email);
+      await a.sendPasswordResetEmail(identity.toLowerCase());
+      alert("Письмо для сброса пароля отправлено на " + identity);
     } catch (err) {
       alert("Не удалось отправить письмо: " + err.message);
     }
@@ -1205,11 +1293,44 @@ function checkUserModeration(userRecord) {
     document.getElementById("header-user-badge").textContent = "Не авторизован";
     showOnlyScreen("screen-auth");
   }
- function enterApp() {
+
+  async function deleteAccountPermanently() {
+    if (!state.currentUser || state.currentUser.isGuest) return;
+    if (!confirm("Удалить аккаунт, черновики и ваши стихи навсегда? Отменить это действие нельзя.")) return;
+
+    const uid = state.currentUser.id;
+    const database = getFirebaseDb();
+    const a = getFirebaseAuth();
+
+    try {
+      const myPoems = state.poems.filter(p => p.authorId === uid);
+      for (const p of myPoems) {
+        await database.ref("poems/" + p.id).remove();
+      }
+      await database.ref("drafts/" + uid).remove();
+      await database.ref("users/" + uid).remove();
+
+      if (a && a.currentUser) {
+        try {
+          await a.currentUser.delete();
+        } catch (authErr) {
+          await a.signOut();
+        }
+      }
+      state.currentUser = null;
+      saveLocalSession();
+      alert("Данные профиля удалены.");
+      logoutToAuth();
+    } catch (err) {
+      alert("Ошибка при удалении аккаунта: " + err.message);
+    }
+  }
+
+  function enterApp() {
     const isGuest = state.currentUser.isGuest;
     document.getElementById("header-user-badge").textContent = isGuest
       ? "Гость"
-      : `${state.currentUser.name} (@${state.currentUser.username})`;
+      : state.currentUser.name + " (@" + state.currentUser.username + ")";
 
     document.getElementById("bottom-nav").classList.toggle("hidden", isGuest);
     document.getElementById("guest-banner").classList.toggle("hidden", !isGuest);
@@ -1218,6 +1339,7 @@ function checkUserModeration(userRecord) {
     if (isGuest) state.feedTab = "all";
     navigate("feed");
   }
+
   function showOnlyScreen(id) {
     const all = [
       "screen-auth",
@@ -1257,8 +1379,6 @@ function checkUserModeration(userRecord) {
     if (screen === "settings") renderSettings();
     if (screen === "admin") renderAdmin();
   }
- // Редактор стихотворения (публикация, редактирование и автосохранение черновика)
-  const DRAFT_AUTOSAVE_KEY = "moi_stihi_autosave_draft";
 
   function openNewPoemEditor() {
     const me = state.users.find(u => u.id === state.currentUser?.id);
@@ -1337,9 +1457,14 @@ function checkUserModeration(userRecord) {
     const content = document.getElementById("poem-content").value.trim();
     const visibility = document.getElementById("poem-visibility").value;
 
+    if (containsLink(title + " " + content)) {
+      alert("Публикация отклонена: ссылки и адреса каналов запрещены.");
+      return;
+    }
+
     const bad = containsBadWords(title + " " + content);
     if (bad) {
-      alert(`Публикация отклонена цензурой: обнаружено запрещённое слово («${bad}»).`);
+      alert("Публикация отклонена цензурой: обнаружено запрещённое слово («" + bad + "»).");
       return;
     }
 
@@ -1351,7 +1476,7 @@ function checkUserModeration(userRecord) {
 
     try {
       if (state.editingPoemId) {
-        await database.ref(`poems/${state.editingPoemId}`).update({
+        await database.ref("poems/" + state.editingPoemId).update({
           title,
           content,
           visibility
@@ -1396,7 +1521,7 @@ function checkUserModeration(userRecord) {
     }
 
     const database = getFirebaseDb();
-    const newDraftRef = database.ref(`drafts/${state.currentUser.id}`).push();
+    const newDraftRef = database.ref("drafts/" + state.currentUser.id).push();
     await newDraftRef.set({
       title: title || "Без названия",
       content,
@@ -1436,8 +1561,8 @@ function checkUserModeration(userRecord) {
   function sharePoem(poemId) {
     const poem = state.poems.find(p => p.id === poemId);
     if (!poem) return;
-    const url = `${window.location.origin}${window.location.pathname}#poem=${poemId}`;
-    const shareText = `«${poem.title}» — ${poem.authorName} (@${poem.authorUsername})\n\n${poem.content}\n\nЧитать на сайте: ${url}`;
+    const url = window.location.origin + window.location.pathname + "#poem=" + poemId;
+    const shareText = "«" + poem.title + "» — " + poem.authorName + " (@" + poem.authorUsername + ")\n\n" + poem.content + "\n\nЧитать на сайте: " + url;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareText).then(() => {
         alert("Стих и прямая ссылка скопированы в буфер обмена!");
@@ -1446,14 +1571,15 @@ function checkUserModeration(userRecord) {
       prompt("Скопируйте ссылку на стихотворение:", url);
     }
   }
- function renderAuthorProfile() {
+
+  function renderAuthorProfile() {
     const headerBox = document.getElementById("author-profile-header");
     const listBox = document.getElementById("author-poems-list");
     const reportBtn = document.getElementById("author-report-user-btn");
     const author = state.users.find(u => u.id === state.selectedAuthorId);
 
     if (!author) {
-      headerBox.innerHTML = `<p class="subtitle">Автор не найден.</p>`;
+      headerBox.innerHTML = '<p class="subtitle">Автор не найден.</p>';
       listBox.innerHTML = "";
       if (reportBtn) reportBtn.classList.add("hidden");
       return;
@@ -1470,22 +1596,18 @@ function checkUserModeration(userRecord) {
 
     let subBtnHtml = "";
     if (!state.currentUser.isGuest && !isSelf) {
-      subBtnHtml = `<button class="btn ${isFollowing ? "btn-outline" : "btn-primary"} btn-sm" onclick="toggleFollow('${author.id}')">${isFollowing ? "Отписаться" : "Подписаться"}</button>`;
+      subBtnHtml = '<button class="btn ' + (isFollowing ? "btn-outline" : "btn-primary") + ' btn-sm" onclick="toggleFollow(\'' + author.id + '\')">' + (isFollowing ? "Отписаться" : "Подписаться") + '</button>';
     }
 
-    headerBox.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <h2 style="margin-bottom:2px;">${escapeHtml(author.name)}</h2>
-          <div class="subtitle" style="margin-bottom:4px;">@${escapeHtml(author.username)} · Подписчиков: ${followersCount}</div>
-        </div>
-        ${subBtnHtml}
-      </div>
-    `;
+    headerBox.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">' +
+      '<div><h2 style="margin-bottom:2px;">' + escapeHtml(author.name) + '</h2>' +
+      '<div class="subtitle" style="margin-bottom:4px;">@' + escapeHtml(author.username) + ' · Подписчиков: ' + followersCount + '</div></div>' +
+      subBtnHtml + '</div>';
 
     const authorPoems = state.poems.filter(p => p.authorId === author.id && (p.visibility === "public" || isSelf || isAdminUser(state.currentUser)));
     if (authorPoems.length === 0) {
-      listBox.innerHTML = `<div class="card"><p class="subtitle" style="margin:0;">У этого автора пока нет опубликованных стихов.</p></div>`;
+      listBox.innerHTML = '<div class="card"><p class="subtitle" style="margin:0;">У этого автора пока нет опубликованных стихов.</p></div>';
       return;
     }
 
@@ -1500,23 +1622,16 @@ function checkUserModeration(userRecord) {
     if (q) {
       const cleanQ = q.startsWith("@") ? q.slice(1) : q;
       const matchedUsers = state.users.filter(u =>
-        u.username.toLowerCase().includes(cleanQ) || u.name.toLowerCase().includes(cleanQ)
+        String(u.username || "").toLowerCase().includes(cleanQ) || String(u.name || "").toLowerCase().includes(cleanQ)
       );
 
       if (matchedUsers.length > 0) {
         authorsBox.classList.remove("hidden");
-        authorsBox.innerHTML = `
-          <div class="card" style="padding:14px;">
-            <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">Найденные авторы:</div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              ${matchedUsers.map(u => `
-                <button class="btn btn-outline btn-sm" onclick="openAuthorProfile('${u.id}')">
-                  ${escapeHtml(u.name)} (@${escapeHtml(u.username)})
-                </button>
-              `).join("")}
-            </div>
-          </div>
-        `;
+        authorsBox.innerHTML =
+          '<div class="card" style="padding:14px;"><div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px;">Найденные авторы:</div>' +
+          '<div style="display:flex; flex-wrap:wrap; gap:8px;">' +
+          matchedUsers.map(u => '<button class="btn btn-outline btn-sm" onclick="openAuthorProfile(\'' + u.id + '\')">' + escapeHtml(u.name) + ' (@' + escapeHtml(u.username) + ')</button>').join("") +
+          '</div></div>';
       } else {
         authorsBox.classList.add("hidden");
       }
@@ -1535,10 +1650,10 @@ function checkUserModeration(userRecord) {
     if (q) {
       const cleanQ = q.startsWith("@") ? q.slice(1) : q;
       visiblePoems = visiblePoems.filter(p =>
-        p.title.toLowerCase().includes(cleanQ) ||
-        p.content.toLowerCase().includes(cleanQ) ||
-        p.authorName.toLowerCase().includes(cleanQ) ||
-        (p.authorUsername && p.authorUsername.toLowerCase().includes(cleanQ))
+        String(p.title || "").toLowerCase().includes(cleanQ) ||
+        String(p.content || "").toLowerCase().includes(cleanQ) ||
+        String(p.authorName || "").toLowerCase().includes(cleanQ) ||
+        (p.authorUsername && String(p.authorUsername).toLowerCase().includes(cleanQ))
       );
     }
 
@@ -1547,7 +1662,7 @@ function checkUserModeration(userRecord) {
     }
 
     if (visiblePoems.length === 0) {
-      listEl.innerHTML = `<div class="card"><p class="subtitle" style="margin:0;">Стихов по выбранному фильтру пока нет.</p></div>`;
+      listEl.innerHTML = '<div class="card"><p class="subtitle" style="margin:0;">Стихов по выбранному фильтру пока нет.</p></div>';
       return;
     }
 
@@ -1558,11 +1673,7 @@ function checkUserModeration(userRecord) {
     let html = sliced.map(poem => renderPoemCard(poem)).join("");
 
     if (!state.currentUser.isGuest && visiblePoems.length > effectiveLimit) {
-      html += `
-        <div style="text-align:center; margin-top:10px;">
-          <button class="btn btn-outline" onclick="loadMorePoems()">Показать ещё (${visiblePoems.length - effectiveLimit})</button>
-        </div>
-      `;
+      html += '<div style="text-align:center; margin-top:10px;"><button class="btn btn-outline" onclick="loadMorePoems()">Показать ещё (' + (visiblePoems.length - effectiveLimit) + ')</button></div>';
     }
     listEl.innerHTML = html;
   }
@@ -1577,32 +1688,27 @@ function checkUserModeration(userRecord) {
 
     let followBtn = "";
     if (!isGuest && !isAuthor) {
-      followBtn = `<button class="btn btn-outline btn-sm" onclick="toggleFollow('${poem.authorId}')">${isFollowing ? "Вы подписаны" : "Подписаться"}</button>`;
+      followBtn = '<button class="btn btn-outline btn-sm" onclick="toggleFollow(\'' + poem.authorId + '\')">' + (isFollowing ? "Вы подписаны" : "Подписаться") + '</button>';
     }
 
     let manageBtns = "";
     if (isAuthor || isAdmin) {
-      manageBtns += `<button class="btn btn-outline btn-sm" onclick="startEditPoem('${poem.id}')">Редактировать</button>`;
-      manageBtns += `<button class="btn btn-danger-outline btn-sm" onclick="deletePoem('${poem.id}')">Удалить</button>`;
+      manageBtns += '<button class="btn btn-outline btn-sm" onclick="startEditPoem(\'' + poem.id + '\')">Редактировать</button>';
+      manageBtns += '<button class="btn btn-danger-outline btn-sm" onclick="deletePoem(\'' + poem.id + '\')">Удалить</button>';
     }
     if (!isGuest && !isAuthor) {
-      manageBtns += `<button class="btn btn-outline btn-sm" onclick="openReportModal('poem', '${poem.id}', null, '${escapeHtml(poem.title)}')">Пожаловаться</button>`;
+      manageBtns += '<button class="btn btn-outline btn-sm" onclick="openReportModal(\'poem\', \'' + poem.id + '\', null, \'' + escapeHtml(poem.title) + '\')">Пожаловаться</button>';
     }
 
     const reactionsHtml = REACTION_EMOJIS.map(emoji => {
       const usersArr = poem.reactions[emoji] || [];
       const active = !isGuest && usersArr.includes(state.currentUser.id);
-      return `
-        <button class="reaction-btn ${active ? "active" : ""}" onclick="toggleReaction('${poem.id}', '${emoji}')" ${isGuest ? "disabled" : ""}>
-          <span>${emoji}</span>
-          <span>${usersArr.length}</span>
-        </button>
-      `;
+      return '<button class="reaction-btn ' + (active ? "active" : "") + '" onclick="toggleReaction(\'' + poem.id + '\', \'' + emoji + '\')" ' + (isGuest ? "disabled" : "") + '><span>' + emoji + '</span><span>' + usersArr.length + '</span></button>';
     }).join("");
 
     const totalReactions = REACTION_EMOJIS.reduce((sum, em) => sum + (poem.reactions[em]?.length || 0), 0);
     const whoLikedBtn = totalReactions > 0
-      ? `<button class="btn btn-outline btn-sm" onclick="openLikesModal('${poem.id}')">Кому понравилось</button>`
+      ? '<button class="btn btn-outline btn-sm" onclick="openLikesModal(\'' + poem.id + '\')">Кому понравилось</button>'
       : "";
 
     const comments = Array.isArray(poem.comments) ? poem.comments : [];
@@ -1613,82 +1719,53 @@ function checkUserModeration(userRecord) {
 
       const repliesHtml = replies.map(r => {
         const canDelRep = isAdmin || (!isGuest && r.authorId === state.currentUser.id);
-        return `
-          <div class="reply-item">
-            <div class="comment-head">
-              <span><strong>${escapeHtml(r.authorName)}</strong> (@${escapeHtml(r.authorUsername || "poet")})</span>
-              <div style="display:flex; gap:6px;">
-                ${!isGuest && r.authorId !== state.currentUser.id ? `<button class="btn btn-outline btn-sm" onclick="openReportModal('comment', '${poem.id}', '${r.id}', 'Ответ: ${escapeHtml(r.text.slice(0, 25))}')">!</button>` : ""}
-                ${canDelRep ? `<button class="btn btn-danger-outline btn-sm" onclick="deleteReply('${poem.id}', '${c.id}', '${r.id}')">×</button>` : ""}
-              </div>
-            </div>
-            <div class="comment-text">${escapeHtml(r.text)}</div>
-          </div>
-        `;
+        return '<div class="reply-item"><div class="comment-head"><span><strong>' + escapeHtml(r.authorName) + '</strong> (@' + escapeHtml(r.authorUsername || "poet") + ')</span>' +
+          '<div style="display:flex; gap:6px;">' +
+          (!isGuest && r.authorId !== state.currentUser.id ? '<button class="btn btn-outline btn-sm" onclick="openReportModal(\'comment\', \'' + poem.id + '\', \'' + r.id + '\', \'Ответ: ' + escapeHtml(r.text.slice(0, 25)) + '\')">!</button>' : "") +
+          (canDelRep ? '<button class="btn btn-danger-outline btn-sm" onclick="deleteReply(\'' + poem.id + '\', \'' + c.id + '\', \'' + r.id + '\')">×</button>' : "") +
+          '</div></div><div class="comment-text">' + escapeHtml(r.text) + '</div></div>';
       }).join("");
 
-      return `
-        <div class="comment-item">
-          <div class="comment-head">
-            <span><strong>${escapeHtml(c.authorName)}</strong> (@${escapeHtml(c.authorUsername || "poet")})</span>
-            <div style="display:flex; gap:6px;">
-              ${!isGuest ? `<button class="btn btn-outline btn-sm" onclick="toggleReplyForm('${c.id}')">Ответить</button>` : ""}
-              ${canEdit ? `<button class="btn btn-outline btn-sm" onclick="editComment('${poem.id}', '${c.id}')">Изм.</button>` : ""}
-              ${!isGuest && c.authorId !== state.currentUser.id ? `<button class="btn btn-outline btn-sm" onclick="openReportModal('comment', '${poem.id}', '${c.id}', 'Комментарий: ${escapeHtml(c.text.slice(0, 30))}')">!</button>` : ""}
-              ${canDel ? `<button class="btn btn-danger-outline btn-sm" onclick="deleteComment('${poem.id}', '${c.id}')">×</button>` : ""}
-            </div>
-          </div>
-          <div class="comment-text">${escapeHtml(c.text)}</div>
-          ${repliesHtml}
-          ${!isGuest ? `
-            <form id="reply-form-${c.id}" class="hidden" onsubmit="addReply(event, '${poem.id}', '${c.id}')" style="display:flex; gap:8px; margin-top:8px; margin-left:16px;">
-              <input type="text" id="reply-input-${c.id}" placeholder="Ответить автору комментария..." required style="flex:1; padding:6px 10px; font-size:0.88rem;">
-              <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
-            </form>
-          ` : ""}
-        </div>
-      `;
+      return '<div class="comment-item"><div class="comment-head"><span><strong>' + escapeHtml(c.authorName) + '</strong> (@' + escapeHtml(c.authorUsername || "poet") + ')</span>' +
+        '<div style="display:flex; gap:6px;">' +
+        (!isGuest ? '<button class="btn btn-outline btn-sm" onclick="toggleReplyForm(\'' + c.id + '\')">Ответить</button>' : "") +
+        (canEdit ? '<button class="btn btn-outline btn-sm" onclick="editComment(\'' + poem.id + '\', \'' + c.id + '\')">Изм.</button>' : "") +
+        (!isGuest && c.authorId !== state.currentUser.id ? '<button class="btn btn-outline btn-sm" onclick="openReportModal(\'comment\', \'' + poem.id + '\', \'' + c.id + '\', \'Комментарий: ' + escapeHtml(c.text.slice(0, 30)) + '\')">!</button>' : "") +
+        (canDel ? '<button class="btn btn-danger-outline btn-sm" onclick="deleteComment(\'' + poem.id + '\', \'' + c.id + '\')">×</button>' : "") +
+        '</div></div><div class="comment-text">' + escapeHtml(c.text) + '</div>' + repliesHtml +
+        (!isGuest ? '<form id="reply-form-' + c.id + '" class="hidden" onsubmit="addReply(event, \'' + poem.id + '\', \'' + c.id + '\')" style="display:flex; gap:8px; margin-top:8px; margin-left:16px;"><input type="text" id="reply-input-' + c.id + '" placeholder="Ответить автору комментария..." maxlength="1000" required style="flex:1; padding:6px 10px; font-size:0.88rem;"><button type="submit" class="btn btn-primary btn-sm">Отправить</button></form>' : "") +
+        '</div>';
     }).join("");
-const commentForm = isGuest ? "" : [
-      '<form onsubmit="addComment(event, \'' + poem.id + '\')" style="display:flex; gap:8px; margin-top:10px;">',
-      '<input type="text" id="comment-input-' + poem.id + '" placeholder="Написать комментарий..." required style="flex:1; padding:8px 10px; font-size:0.92rem;">',
-      '<button type="submit" class="btn btn-primary btn-sm">Отправить</button>',
-      '</form>'
-    ].join("");
 
-    return [
-      '<article class="card" id="poem-card-' + poem.id + '">',
-      '<div class="poem-header"><h3 class="poem-title">' + escapeHtml(poem.title) + '</h3>' + followBtn + '</div>',
-      '<div class="poem-author-row"><span>Автор: <span class="author-link" onclick="openAuthorProfile(\'' + poem.authorId + '\')">' + escapeHtml(poem.authorName) + ' (@' + escapeHtml(poem.authorUsername || "poet") + ')</span></span></div>',
-      (function() {
-        var linesCount = String(poem.content || "").split("\n").length;
-        var isLong = linesCount > 12 || String(poem.content || "").length > 450;
-        if (!isLong) {
-          return '<div class="poem-body">' + escapeHtml(poem.content) + '</div>';
-        }
-        return [
-          '<div class="poem-body-wrap collapsed" id="poem-wrap-' + poem.id + '">',
-          '<div class="poem-body">' + escapeHtml(poem.content) + '</div>',
-          '<div class="poem-fade-overlay" id="poem-fade-' + poem.id + '">',
-          '<button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Читать полностью ▼</button>',
-          '</div>',
-          '<div class="poem-collapse-wrap hidden" id="poem-collapse-' + poem.id + '">',
-          '<button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Свернуть ▲</button>',
-          '</div>',
-          '</div>'
-        ].join("");
-      })(),
-      '<div class="reactions-row">' + reactionsHtml + whoLikedBtn + '<button class="btn btn-outline btn-sm" onclick="sharePoem(\'' + poem.id + '\')">🔗 Поделиться</button></div>',
-      '<div class="poem-actions"><span style="font-size:0.85rem; color:var(--text-muted);">Комментариев: ' + comments.length + '</span><div style="display:flex; flex-wrap:wrap; gap:6px;">' + manageBtns + '</div></div>',
-      '<div class="comments-box">' + commentsHtml + commentForm + '</div>',
-      '</article>'
-    ].join("");
+    const commentForm = isGuest ? "" :
+      '<form onsubmit="addComment(event, \'' + poem.id + '\')" style="display:flex; gap:8px; margin-top:10px;"><input type="text" id="comment-input-' + poem.id + '" placeholder="Написать комментарий..." maxlength="1000" required style="flex:1; padding:8px 10px; font-size:0.92rem;"><button type="submit" class="btn btn-primary btn-sm">Отправить</button></form>';
+
+    const linesCount = String(poem.content || "").split("\n").length;
+    const isLong = linesCount > 12 || String(poem.content || "").length > 450;
+    const bodyHtml = !isLong
+      ? '<div class="poem-body">' + escapeHtml(poem.content) + '</div>'
+      : '<div class="poem-body-wrap collapsed" id="poem-wrap-' + poem.id + '"><div class="poem-body">' + escapeHtml(poem.content) + '</div><div class="poem-fade-overlay" id="poem-fade-' + poem.id + '"><button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Читать полностью ▼</button></div><div class="poem-collapse-wrap hidden" id="poem-collapse-' + poem.id + '"><button type="button" class="poem-expand-btn" onclick="togglePoemExpand(\'' + poem.id + '\')">Свернуть ▲</button></div></div>';
+
+    return '<article class="card" id="poem-card-' + poem.id + '">' +
+      '<div class="poem-header"><h3 class="poem-title">' + escapeHtml(poem.title) + '</h3>' + followBtn + '</div>' +
+      '<div class="poem-author-row"><span>Автор: <span class="author-link" onclick="openAuthorProfile(\'' + poem.authorId + '\')">' + escapeHtml(poem.authorName) + ' (@' + escapeHtml(poem.authorUsername || "poet") + ')</span></span></div>' +
+      bodyHtml +
+      '<div class="reactions-row">' + reactionsHtml + whoLikedBtn + '<button class="btn btn-outline btn-sm" onclick="sharePoem(\'' + poem.id + '\')">🔗 Поделиться</button></div>' +
+      '<div class="poem-actions"><span style="font-size:0.85rem; color:var(--text-muted);">Комментариев: ' + comments.length + '</span><div style="display:flex; flex-wrap:wrap; gap:6px;">' + manageBtns + '</div></div>' +
+      '<div class="comments-box">' + commentsHtml + commentForm + '</div></article>';
   }
-async function toggleReaction(poemId, emoji) {
+
+  async function toggleReaction(poemId, emoji) {
     if (state.currentUser.isGuest) return;
     const poem = state.poems.find(p => p.id === poemId);
     if (!poem) return;
     ensurePoemReactions(poem);
+
+    const alreadyReactedIn = REACTION_EMOJIS.find(em => (poem.reactions[em] || []).includes(state.currentUser.id));
+    if (alreadyReactedIn && alreadyReactedIn !== emoji) {
+      poem.reactions[alreadyReactedIn] = poem.reactions[alreadyReactedIn].filter(id => id !== state.currentUser.id);
+      await getFirebaseDb().ref("poems/" + poemId + "/reactions/" + alreadyReactedIn).set(poem.reactions[alreadyReactedIn]);
+    }
 
     const arr = poem.reactions[emoji];
     const idx = arr.indexOf(state.currentUser.id);
@@ -1718,9 +1795,7 @@ async function toggleReaction(poemId, emoji) {
       listBox.innerHTML = '<p class="subtitle">Пока никто не поставил реакцию.</p>';
     } else {
       listBox.innerHTML = entries.map(item =>
-        '<div class="comment-item" style="display:flex; justify-content:space-between; align-items:center;">' +
-        '<span class="author-link" onclick="closeLikesModal(); openAuthorProfile(\'' + item.uid + '\')">' + escapeHtml(item.name) + ' (@' + escapeHtml(item.username) + ')</span>' +
-        '<span style="font-size:1.1rem;">' + item.emoji + '</span></div>'
+        '<div class="comment-item" style="display:flex; justify-content:space-between; align-items:center;"><span class="author-link" onclick="closeLikesModal(); openAuthorProfile(\'' + item.uid + '\')">' + escapeHtml(item.name) + ' (@' + escapeHtml(item.username) + ')</span><span style="font-size:1.1rem;">' + item.emoji + '</span></div>'
       ).join("");
     }
     document.getElementById("likes-modal").classList.remove("hidden");
@@ -1758,9 +1833,14 @@ async function toggleReaction(poemId, emoji) {
     const text = input.value.trim();
     if (!text) return;
 
+    if (containsLink(text)) {
+      alert("Ссылки в комментариях запрещены.");
+      return;
+    }
+
     const bad = containsBadWords(text);
     if (bad) {
-      alert("Комментарий отклонен цензурой: запрещённое слово («" + bad + "»).");
+      alert("Комментарий отклонён цензурой: запрещённое слово («" + bad + "»).");
       return;
     }
 
@@ -1780,7 +1860,8 @@ async function toggleReaction(poemId, emoji) {
     input.value = "";
     await getFirebaseDb().ref("poems/" + poemId + "/comments").set(poem.comments);
   }
-function toggleReplyForm(commentId) {
+
+  function toggleReplyForm(commentId) {
     const form = document.getElementById("reply-form-" + commentId);
     if (form) {
       form.classList.toggle("hidden");
@@ -1805,9 +1886,14 @@ function toggleReplyForm(commentId) {
     const text = input.value.trim();
     if (!text) return;
 
+    if (containsLink(text)) {
+      alert("Ссылки в ответах запрещены.");
+      return;
+    }
+
     const bad = containsBadWords(text);
     if (bad) {
-      alert("Ответ отклонен цензурой: запрещённое слово («" + bad + "»).");
+      alert("Ответ отклонён цензурой: запрещённое слово («" + bad + "»).");
       return;
     }
 
@@ -1849,6 +1935,11 @@ function toggleReplyForm(commentId) {
     const clean = updated.trim();
     if (!clean) return;
 
+    if (containsLink(clean)) {
+      alert("Ссылки в комментариях запрещены.");
+      return;
+    }
+
     const bad = containsBadWords(clean);
     if (bad) {
       alert("Изменение отклонено цензурой: запрещённое слово («" + bad + "»).");
@@ -1879,10 +1970,7 @@ function toggleReplyForm(commentId) {
       draftsList.innerHTML = '<p class="subtitle">У вас пока нет сохранённых черновиков.</p>';
     } else {
       draftsList.innerHTML = myDrafts.map(d =>
-        '<div class="comment-item"><h3>' + escapeHtml(d.title) + '</h3>' +
-        '<div class="poem-body" style="margin-bottom:10px;">' + escapeHtml(d.content) + '</div>' +
-        '<div class="btn-row"><button class="btn btn-primary btn-sm" onclick="publishDraft(\'' + d.id + '\')">Опубликовать в ленту</button>' +
-        '<button class="btn btn-danger-outline btn-sm" onclick="deleteDraft(\'' + d.id + '\')">Удалить</button></div></div>'
+        '<div class="comment-item"><h3>' + escapeHtml(d.title) + '</h3><div class="poem-body" style="margin-bottom:10px;">' + escapeHtml(d.content) + '</div><div class="btn-row"><button class="btn btn-primary btn-sm" onclick="publishDraft(\'' + d.id + '\')">Опубликовать в ленту</button><button class="btn btn-danger-outline btn-sm" onclick="deleteDraft(\'' + d.id + '\')">Удалить</button></div></div>'
       ).join("");
     }
 
@@ -1893,17 +1981,19 @@ function toggleReplyForm(commentId) {
       myPoemsList.innerHTML = '<p class="subtitle">Вы ещё не опубликовали ни одного стихотворения.</p>';
     } else {
       myPoemsList.innerHTML = myPoems.map(p =>
-        '<div class="comment-item"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">' +
-        '<strong>' + escapeHtml(p.title) + '</strong><span style="font-size:0.8rem; color:var(--text-muted);">' + (p.visibility === "public" ? "Публичный" : "Приватный") + '</span></div>' +
-        '<div class="btn-row"><button class="btn btn-outline btn-sm" onclick="startEditPoem(\'' + p.id + '\')">Редактировать</button>' +
-        '<button class="btn btn-outline btn-sm" onclick="togglePoemVisibility(\'' + p.id + '\')">' + (p.visibility === "public" ? "Скрыть (приватный)" : "Сделать публичным") + '</button>' +
-        '<button class="btn btn-danger-outline btn-sm" onclick="deletePoem(\'' + p.id + '\')">Удалить</button></div></div>'
+        '<div class="comment-item"><div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;"><strong>' + escapeHtml(p.title) + '</strong><span style="font-size:0.8rem; color:var(--text-muted);">' + (p.visibility === "public" ? "Публичный" : "Приватный") + '</span></div><div class="btn-row"><button class="btn btn-outline btn-sm" onclick="startEditPoem(\'' + p.id + '\')">Редактировать</button><button class="btn btn-outline btn-sm" onclick="togglePoemVisibility(\'' + p.id + '\')">' + (p.visibility === "public" ? "Скрыть (приватный)" : "Сделать публичным") + '</button><button class="btn btn-danger-outline btn-sm" onclick="deletePoem(\'' + p.id + '\')">Удалить</button></div></div>'
       ).join("");
     }
   }
- async function publishDraft(draftId) {
+
+  async function publishDraft(draftId) {
     const draft = state.drafts.find(d => d.id === draftId);
     if (!draft) return;
+
+    if (containsLink(draft.title + " " + draft.content)) {
+      alert("Публикация отклонена: ссылки запрещены.");
+      return;
+    }
 
     const bad = containsBadWords(draft.title + " " + draft.content);
     if (bad) {
@@ -1943,8 +2033,9 @@ function toggleReplyForm(commentId) {
   }
 
   function renderSettings() {
+    const contactPart = state.currentUser.email ? " · " + state.currentUser.email : " · Анонимный аккаунт";
     document.getElementById("settings-user-info").textContent =
-      "Вы вошли как " + state.currentUser.name + " (@" + state.currentUser.username + ") · " + state.currentUser.email;
+      "Вы вошли как " + state.currentUser.name + " (@" + state.currentUser.username + ")" + contactPart;
     document.getElementById("settings-name").value = state.currentUser.name;
     document.getElementById("settings-username").value = state.currentUser.username;
 
@@ -1955,6 +2046,10 @@ function toggleReplyForm(commentId) {
   async function saveDisplayName() {
     const newName = document.getElementById("settings-name").value.trim();
     if (!newName) { alert("Имя не может быть пустым."); return; }
+    if (containsLink(newName) || containsBadWords(newName)) {
+      alert("Имя не прошло проверку.");
+      return;
+    }
 
     state.currentUser.name = newName;
     saveLocalSession();
@@ -1970,16 +2065,20 @@ function toggleReplyForm(commentId) {
   }
 
   async function saveUsername() {
-    const raw = document.getElementById("settings-username").value.trim().toLowerCase();
-    const clean = raw.startsWith("@") ? raw.slice(1) : raw;
-
-    if (!/^[a-z0-9_]{3,20}$/.test(clean)) {
-      alert("Юзернейм должен содержать от 3 до 20 символов (только латинские буквы, цифры и _).");
+    const clean = sanitizeUsername(document.getElementById("settings-username").value);
+    const err = validateUsername(clean);
+    if (err) {
+      alert(err);
       return;
     }
 
-    const taken = state.users.some(u => u.username.toLowerCase() === clean && u.id !== state.currentUser.id);
-    if (taken) { alert("Этот юзернейм уже занят другим автором."); return; }
+    if (containsBadWords(clean)) {
+      alert("Никнейм не прошёл проверку цензуры.");
+      return;
+    }
+
+    const taken = state.users.some(u => String(u.username || "").toLowerCase() === clean && u.id !== state.currentUser.id);
+    if (taken) { alert("Этот никнейм уже занят другим автором."); return; }
 
     state.currentUser.username = clean;
     saveLocalSession();
@@ -2039,6 +2138,7 @@ function toggleReplyForm(commentId) {
       targetLabel: state.reportContext.labelText,
       reason,
       details,
+      createdAt: Date.now(),
       reporterName: state.currentUser.name,
       reporterUsername: state.currentUser.username
     });
@@ -2046,7 +2146,8 @@ function toggleReplyForm(commentId) {
     closeReportModal();
     alert("Жалоба отправлена администратору.");
   }
-function switchAdminTab(tab) {
+
+  function switchAdminTab(tab) {
     state.adminTab = tab;
     document.getElementById("admin-tab-reports").classList.toggle("active", tab === "reports");
     document.getElementById("admin-tab-censorship").classList.toggle("active", tab === "censorship");
@@ -2076,8 +2177,7 @@ function switchAdminTab(tab) {
 
     const wordsBox = document.getElementById("bad-words-list");
     wordsBox.innerHTML = state.badWords.map(w =>
-      '<span class="tag-chip"><span>' + escapeHtml(w) + '</span>' +
-      '<button type="button" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:bold;" onclick="removeBadWord(\'' + escapeHtml(w) + '\')">×</button></span>'
+      '<span class="tag-chip"><span>' + escapeHtml(w) + '</span><button type="button" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:bold;" onclick="removeBadWord(\'' + escapeHtml(w) + '\')">×</button></span>'
     ).join("");
 
     const usersBox = document.getElementById("admin-users-list");
@@ -2089,16 +2189,7 @@ function switchAdminTab(tab) {
         usersBox.innerHTML = otherUsers.map(u => {
           const banInfo = checkUserModeration(u);
           const muteInfo = isUserMuted(u);
-          return '<div class="comment-item"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
-            '<strong>' + escapeHtml(u.name) + ' (@' + escapeHtml(u.username) + ')</strong>' +
-            '<div>' + (banInfo ? '<span class="status-pill">Бан</span> ' : '') + (muteInfo ? '<span class="status-pill">Мут комментов</span>' : '') + '</div></div>' +
-            '<div class="btn-row"><button class="btn btn-outline btn-sm" onclick="adminMuteUser(\'' + u.id + '\', 24)">Мут 24ч</button>' +
-            '<button class="btn btn-outline btn-sm" onclick="adminMuteUser(\'' + u.id + '\', 168)">Мут 7д</button>' +
-            '<button class="btn btn-danger-outline btn-sm" onclick="adminBanUser(\'' + u.id + '\', 24)">Бан 24ч</button>' +
-            '<button class="btn btn-danger-outline btn-sm" onclick="adminBanUser(\'' + u.id + '\', 168)">Бан 7д</button>' +
-            '<button class="btn btn-danger btn-sm" onclick="adminBanUser(\'' + u.id + '\', 0)">Бан навсегда</button>' +
-            ((banInfo || muteInfo) ? '<button class="btn btn-primary btn-sm" onclick="adminUnrestrictUser(\'' + u.id + '\')">Снять ограничения</button>' : '') +
-            '</div></div>';
+          return '<div class="comment-item"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;"><strong>' + escapeHtml(u.name) + ' (@' + escapeHtml(u.username) + ')</strong><div>' + (banInfo ? '<span class="status-pill">Бан</span> ' : '') + (muteInfo ? '<span class="status-pill">Мут комментов</span>' : '') + '</div></div><div class="btn-row"><button class="btn btn-outline btn-sm" onclick="adminMuteUser(\'' + u.id + '\', 24)">Мут 24ч</button><button class="btn btn-outline btn-sm" onclick="adminMuteUser(\'' + u.id + '\', 168)">Мут 7д</button><button class="btn btn-danger-outline btn-sm" onclick="adminBanUser(\'' + u.id + '\', 24)">Бан 24ч</button><button class="btn btn-danger-outline btn-sm" onclick="adminBanUser(\'' + u.id + '\', 168)">Бан 7д</button><button class="btn btn-danger btn-sm" onclick="adminBanUser(\'' + u.id + '\', 0)">Бан навсегда</button>' + ((banInfo || muteInfo) ? '<button class="btn btn-primary btn-sm" onclick="adminUnrestrictUser(\'' + u.id + '\')">Снять ограничения</button>' : '') + '</div></div>';
         }).join("");
       }
     }
@@ -2166,6 +2257,7 @@ function switchAdminTab(tab) {
     await getFirebaseDb().ref("badWords").set(state.badWords);
     renderAdmin();
   }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -2174,7 +2266,7 @@ function switchAdminTab(tab) {
       .replace(/"/g, "&quot;");
   }
 
-                              function togglePoemExpand(poemId) {
+  function togglePoemExpand(poemId) {
     const wrap = document.getElementById("poem-wrap-" + poemId);
     const fade = document.getElementById("poem-fade-" + poemId);
     const collapseWrap = document.getElementById("poem-collapse-" + poemId);
@@ -2192,7 +2284,6 @@ function switchAdminTab(tab) {
       document.getElementById("poem-card-" + poemId)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
-
 
   (async function initApp() {
     getFirebaseAuth();
