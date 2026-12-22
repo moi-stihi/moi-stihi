@@ -29,13 +29,14 @@ jobs:
           npx cap sync android
 
       - name: Set App Icon
-        run: |
-          for dir in android/app/src/main/res/mipmap-*; do
-            cp icon.png "$dir/ic_launcher.png"
-            cp icon.png "$dir/ic_launcher_round.png"
-            cp icon.png "$dir/ic_launcher_foreground.png"
-          done
-
+             rm -f android/app/src/main/res/mipmap-anydpi-v26/*.xml
+      for dir in android/app/src/main/res/mipmap-*; do
+        case "$dir" in *anydpi*) continue;; esac
+        cp icon.png "$dir/ic_launcher.png"
+        cp icon.png "$dir/ic_launcher_round.png"
+        cp icon.png "$dir/ic_launcher_foreground.png"
+      done
+      
       - name: Generate Release Keystore and Sign
         run: |
           keytool -genkey -v -keystore android/app/release-key.keystore -alias moistihi -keyalg RSA -keysize 2048 -validity 10000 -storepass moistihi2026 -keypass moistihi2026 -dname "CN=MoiStihi, OU=Dev, O=MoiStihi, L=Irkutsk, S=Irkutsk, C=RU"
