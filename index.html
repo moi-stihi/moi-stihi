@@ -2482,7 +2482,7 @@
 
   window.updateUserReputation = async function(uid, delta, reason) {
     if (!uid || !window.firebase) return;
-    var ref = firebase.database().ref("users/" + uid), snap = await ref.once("value"), ud = snap.val() || {};
+    var ref = getFirebaseDb().ref("users/" + uid), snap = await ref.once("value"), ud = snap.val() || {};
     var cur = typeof ud.reputation === "number" ? ud.reputation : 100, nxt = Math.max(0, Math.min(500, cur + delta));
     var hist = Array.isArray(ud.ratingHistory) ? ud.ratingHistory : [];
     hist.unshift({ delta: delta, reason: reason, date: new Date().toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) });
@@ -2518,10 +2518,11 @@
     }).join("") : '<div style="opacity:0.7;font-size:0.86rem;">История пуста. Старт: 100 б.</div>';
 
     var adm = "";
-    if (isAdmin) {
-      var opts = Object.keys(usersCache).map(function(id) {
-        var u = usersCache[id];
-        return '<option value="' + id + '">' + ((u && u.username) ? u.username : id.slice(0, 8)) + ' (' + ((u && typeof u.reputation === "number") ? u.reputation : 100) + ' б.)</option>';
+          if (isAdmin || (window.state && state.isAdmin)) {
+      var allU = (window.state && Array.isArray(state.users)) ? state.users : [];
+      var opts = allU.map(function(u) {
+        var repVal = typeof u.reputation === "number" ? u.reputation : 100;
+        return '<option value="' + u.id + '">' + (u.name || "Автор") + ' (@' + (u.username || u.id.slice(0, 6)) + ') — ' + repVal + ' б.</option>';
       }).join("");
       adm = '<div class="rep-admin-box"><div style="font-weight:700;">🛡️ Админ-управление рангом</div><select id="adm-rep-u" class="rep-input">' + opts + '</select><input type="number" id="adm-rep-d" class="rep-input" placeholder="Баллы (+400 или -30)"><input type="text" id="adm-rep-r" class="rep-input" placeholder="Причина"><button type="button" onclick="window.applyAdminRep()" style="margin-top:8px;width:100%;padding:8px;background:var(--accent,#c9a962);color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Применить</button></div>';
     }
