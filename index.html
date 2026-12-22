@@ -2516,17 +2516,17 @@
     var items = hist.length ? hist.map(function(h) {
       return '<div class="rep-history-item"><span>' + h.reason + ' (' + h.date + ')</span><span class="' + (h.delta >= 0 ? "rep-plus" : "rep-minus") + '">' + (h.delta >= 0 ? "+" + h.delta : h.delta) + '</span></div>';
     }).join("") : '<div style="opacity:0.7;font-size:0.86rem;">История пуста. Старт: 100 б.</div>';
-
-    var adm = "";
-          if (isAdmin || (window.state && state.isAdmin)) {
-      var allU = (window.state && Array.isArray(state.users)) ? state.users : [];
-      var opts = allU.map(function(u) {
+      var adm = "";
+    if (isAdmin) {
+      var uSnap = await getFirebaseDb().ref("users").once("value");
+      var uObjAll = uSnap.val() || {};
+      var opts = Object.keys(uObjAll).map(function(id) {
+        var u = uObjAll[id] || {};
         var repVal = typeof u.reputation === "number" ? u.reputation : 100;
-        return '<option value="' + u.id + '">' + (u.name || "Автор") + ' (@' + (u.username || u.id.slice(0, 6)) + ') — ' + repVal + ' б.</option>';
+        return '<option value="' + id + '">' + (u.name || "Автор") + ' (@' + (u.username || id.slice(0, 6)) + ') — ' + repVal + ' б.</option>';
       }).join("");
       adm = '<div class="rep-admin-box"><div style="font-weight:700;">🛡️ Админ-управление рангом</div><select id="adm-rep-u" class="rep-input">' + opts + '</select><input type="number" id="adm-rep-d" class="rep-input" placeholder="Баллы (+400 или -30)"><input type="text" id="adm-rep-r" class="rep-input" placeholder="Причина"><button type="button" onclick="window.applyAdminRep()" style="margin-top:8px;width:100%;padding:8px;background:var(--accent,#c9a962);color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Применить</button></div>';
     }
-
     var m = document.createElement("div"); m.id = "rep-modal-root"; m.className = "rep-modal-overlay";
     m.innerHTML = '<div class="rep-modal-card"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">' + r.icon + ' ' + r.name + ' (' + rep + ' / 500)</h3><button type="button" onclick="document.getElementById(\'rep-modal-root\').remove()" style="border:none;background:none;color:inherit;font-size:1.3rem;cursor:pointer;">✕</button></div><div class="rep-progress-bg"><div class="rep-progress-fill" style="width:' + pct + '%;"></div></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:0.88rem;cursor:pointer;"><input type="checkbox" ' + hideCh + ' onchange="window.toggleHideRank(this.checked)"><span>Скрывать мой ранг от других в ленте</span></label><div style="font-weight:700;margin-bottom:6px;">🏆 Шкала лиг и наград:</div><div class="league-card ' + (r.id === "bronze" ? "active-league" : "") + '"><strong>✒️ Бронзовое перо (1–149):</strong> Старт, стихи до 10 000 симв.</div><div class="league-card ' + (r.id === "silver" ? "active-league" : "") + '"><strong>📜 Серебряный свиток (150–249):</strong> Признанный поэт.</div><div class="league-card ' + (r.id === "gold" ? "active-league" : "") + '"><strong>👑 Золотой венец (250–399):</strong> Мастер слова, лимит 15 000 симв.</div><div class="league-card ' + (r.id === "emperor" ? "active-league" : "") + '"><strong>🔥 Император слога (400–500):</strong> Легенда площадки.</div><div style="font-weight:700;margin:10px 0 4px;">📜 История:</div><div style="margin-bottom:8px;">' + items + '</div>' + adm + '</div>';
     document.body.appendChild(m);
