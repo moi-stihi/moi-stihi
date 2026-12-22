@@ -6,16 +6,17 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Setup Java 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -29,27 +30,33 @@ jobs:
           npx cap sync android
 
       - name: Set App Icon
-             rm -f android/app/src/main/res/mipmap-anydpi-v26/*.xml
-      for dir in android/app/src/main/res/mipmap-*; do
-        case "$dir" in *anydpi*) continue;; esac
-        cp icon.png "$dir/ic_launcher.png"
-        cp icon.png "$dir/ic_launcher_round.png"
-        cp icon.png "$dir/ic_launcher_foreground.png"
-      done
-      
+        run: |
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/*.xml
+          for dir in android/app/src/main/res/mipmap-*; do
+            case "$dir" in *anydpi*) continue;; esac
+            cp icon.png "$dir/ic_launcher.png"
+            cp icon.png "$dir/ic_launcher_round.png"
+            cp icon.png "$dir/ic_launcher_foreground.png"
+          done
+
       - name: Generate Release Keystore and Sign
         run: |
-          keytool -genkey -v -keystore android/app/release-key.keystore -alias moistihi -keyalg RSA -keysize 2048 -validity 10000 -storepass moistihi2026 -keypass moistihi2026 -dname "CN=MoiStihi, OU=Dev, O=MoiStihi, L=Irkutsk, S=Irkutsk, C=RU"
+          keytool -genkey -v -keystore android/app/release-key.keystore -alias moistihi -keyalg RSA -keysize 2048 -validity 10000 -storepass moistihi2026 -keypass moistihi2026 -dname "CN=Moistihi, OU=Poetry, O=Moistihi, L=Irkutsk, ST=Irkutsk, C=RU"
           echo "RELEASE_STORE_FILE=release-key.keystore" >> android/gradle.properties
           echo "RELEASE_STORE_PASSWORD=moistihi2026" >> android/gradle.properties
           echo "RELEASE_KEY_ALIAS=moistihi" >> android/gradle.properties
           echo "RELEASE_KEY_PASSWORD=moistihi2026" >> android/gradle.properties
 
-      - name: Build APK and AAB
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease
+          ./gradlew assembleRelease
+
+      - name: Build AAB
+        run: |
+          cd android
+          ./gradlew bundleRelease
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
@@ -59,3 +66,4 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android/app/release-key.keystore
+          if-no-files-found: error
