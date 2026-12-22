@@ -1,0 +1,8 @@
+{
+  "appId": "ru.moistihi.app",
+  "appName": "Мои стихи",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
