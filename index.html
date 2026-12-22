@@ -1320,8 +1320,11 @@
                   timestamp: Date.now()
                 });
               }
-              await a.signOut();
-              setTimeout(function() { location.reload(); }, 1800);
+                         state.currentUser = null;
+           if (typeof saveLocalSession === "function") saveLocalSession();
+           localStorage.clear();
+           await a.signOut();
+           lock.innerHTML += "<button onclick='location.reload()' style='margin-top:16px;padding:10px 20px;border:none;border-radius:8px;background:#c9a962;color:#fff;font-weight:bold;cursor:pointer;'>Перейти на экран входа</button>";
             }
           });
         });
