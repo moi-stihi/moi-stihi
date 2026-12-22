@@ -1,0 +1,60 @@
+name: Build Android App (APK & AAB)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Capacitor and build Android project
+        run: |
+          npm install
+          npm run prepare-web
+          npx cap add android
+          npx cap sync android
+
+      - name: Set App Icon
+        run: |
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp icon.png "$dir/ic_launcher.png"
+            cp icon.png "$dir/ic_launcher_round.png"
+            cp icon.png "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Generate Release Keystore and Sign
+        run: |
+          keytool -genkey -v -keystore android/app/release-key.keystore -alias moistihi -keyalg RSA -keysize 2048 -validity 10000 -storepass moistihi2026 -keypass moistihi2026 -dname "CN=MoiStihi, OU=Dev, O=MoiStihi, L=Irkutsk, S=Irkutsk, C=RU"
+          echo "RELEASE_STORE_FILE=release-key.keystore" >> android/gradle.properties
+          echo "RELEASE_STORE_PASSWORD=moistihi2026" >> android/gradle.properties
+          echo "RELEASE_KEY_ALIAS=moistihi" >> android/gradle.properties
+          echo "RELEASE_KEY_PASSWORD=moistihi2026" >> android/gradle.properties
+
+      - name: Build APK and AAB
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
+
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moi-Stihi-Android-Release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/release-key.keystore
