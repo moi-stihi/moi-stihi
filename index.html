@@ -2533,5 +2533,52 @@
   }, true);
 })();
 </script>
+  <script>
+(function(){
+  function enforceHardBan() {
+    if (!window.firebase || !firebase.auth || !firebase.database) { setTimeout(enforceHardBan, 500); return; }
+    firebase.auth().onAuthStateChanged(function(user) {
+      if (!user) return;
+      firebase.database().ref("users/" + user.uid).on("value", async function(snap) {
+        var u = snap.val();
+        if (!u) return;
+        var rep = typeof u.reputation === "number" ? u.reputation : 100;
+        if (u.bannedForever === true || rep <= 0) {
+          if (!u.banNotified) {
+            await firebase.database().ref("users/" + user.uid).update({ banNotified: true, bannedForever: true });
+            await firebase.database().ref("reports").push({
+              type: "auto_ban",
+              reason: "🤖 АВТОБАН: пользователь @" + (u.username || user.uid) + " заблокирован (рейтинг упал до 0).",
+              targetUserId: user.uid,
+              status: "pending",
+              timestamp: Date.now()
+            });
+          }
+          alert("⛔ Ваш аккаунт заблокирован навсегда.\nПричина: рейтинг репутации упал до 0 баллов из-за нарушений правил площадки.");
+          await firebase.auth().signOut();
+          location.reload();
+        }
+      });
+    });
+  }
+  enforceHardBan();
+
+  // Автоматическое возвращение 100 баллов при снятии бана в админке
+  document.addEventListener("click", function(e) {
+    var btn = e.target.closest("button");
+    if (btn && btn.textContent.includes("Снять ограничения")) {
+      setTimeout(async function() {
+        var snap = await firebase.database().ref("users").once("value");
+        snap.forEach(function(child) {
+          var v = child.val();
+          if (v && v.bannedForever !== true && (typeof v.reputation === "number" && v.reputation <= 0)) {
+            child.ref.update({ reputation: 100, banNotified: false });
+          }
+        });
+      }, 800);
+    }
+  });
+})();
+</script>
 </body>
 </html>
