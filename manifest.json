@@ -2,27 +2,26 @@
   "name": "Мои стихи",
   "short_name": "Стихи",
   "description": "Платформа для чтения и публикации стихов",
-  "start_url": "/moi-stihi/",
-  "scope": "/moi-stihi/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#faf9f6",
   "theme_color": "#c9a962",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/moi-stihi/icon.png",
+      "src": "./icon.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/moi-stihi/icon.png",
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "categories": ["books", "lifestyle"],
   "lang": "ru"
 }
-
