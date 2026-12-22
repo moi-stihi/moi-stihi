@@ -1293,34 +1293,40 @@
     document.getElementById("header-user-badge").textContent = "Не авторизован";
     showOnlyScreen("screen-auth");
     }
-    getFirebaseAuth().onAuthStateChanged(function(u) {
-      if (!u) return;
-      getFirebaseDb().ref("users/" + u.uid).on("value", async function(snap) {
-        const d = snap.val();
-        if (!d) return;
-        const rep = typeof d.reputation === "number" ? d.reputation : 100;
-        if (d.bannedForever === true || rep <= 0) {
-          const lock = document.createElement("div");
-          lock.style.cssText = "position:fixed;inset:0;z-index:999999;background:#1a1817;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;";
-          lock.innerHTML = "<h2 style='color:#e05a47;'>⛔ Аккаунт заблокирован</h2><p>Рейтинг репутации упал до 0 баллов за нарушение правил площадки.</p>";
-          document.body.appendChild(lock);
+       setTimeout(function() {
+      try {
+        const a = getFirebaseAuth();
+        const db = getFirebaseDb();
+        if (!a || !db) return;
+        a.onAuthStateChanged(function(u) {
+          if (!u) return;
+          db.ref("users/" + u.uid).on("value", async function(snap) {
+            const d = snap.val();
+            if (!d) return;
+            const rep = typeof d.reputation === "number" ? d.reputation : 100;
+            if (d.bannedForever === true || rep <= 0) {
+              const lock = document.createElement("div");
+              lock.style.cssText = "position:fixed;inset:0;z-index:999999;background:#1a1817;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;";
+              lock.innerHTML = "<h2 style='color:#e05a47;'>⛔ Аккаунт заблокирован</h2><p>Рейтинг репутации упал до 0 баллов за нарушение правил площадки.</p>";
+              document.body.appendChild(lock);
 
-          if (!d.banNotified) {
-            await getFirebaseDb().ref("users/" + u.uid).update({ banNotified: true, bannedForever: true });
-            await getFirebaseDb().ref("reports").push({
-              type: "auto_ban",
-              reason: "🤖 АВТОБАН: пользователь @" + (d.username || u.uid) + " заблокирован (рейтинг упал до 0).",
-              targetUserId: u.uid,
-              status: "pending",
-              timestamp: Date.now()
-            });
-          }
-          await getFirebaseAuth().signOut();
-          setTimeout(function() { location.reload(); }, 1800);
-        }
-      });
-    });
-});
+              if (!d.banNotified) {
+                await db.ref("users/" + u.uid).update({ banNotified: true, bannedForever: true });
+                await db.ref("reports").push({
+                  type: "auto_ban",
+                  reason: "🤖 АВТОБАН: пользователь @" + (d.username || u.uid) + " заблокирован (рейтинг упал до 0).",
+                  targetUserId: u.uid,
+                  status: "pending",
+                  timestamp: Date.now()
+                });
+              }
+              await a.signOut();
+              setTimeout(function() { location.reload(); }, 1800);
+            }
+          });
+        });
+      } catch (err) {}
+    }, 1500);
   async function deleteAccountPermanently() {
     if (!state.currentUser || state.currentUser.isGuest) return;
     if (!confirm("Удалить аккаунт, черновики и ваши стихи навсегда? Отменить это действие нельзя.")) return;
