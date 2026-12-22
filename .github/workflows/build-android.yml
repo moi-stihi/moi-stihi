@@ -39,13 +39,9 @@ jobs:
             cp icon.png "$dir/ic_launcher_foreground.png"
           done
 
-      - name: Generate Release Keystore and Sign
+      - name: Generate Release Keystore
         run: |
           keytool -genkey -v -keystore android/app/release-key.keystore -alias moistihi -keyalg RSA -keysize 2048 -validity 10000 -storepass moistihi2026 -keypass moistihi2026 -dname "CN=Moistihi, OU=Poetry, O=Moistihi, L=Irkutsk, ST=Irkutsk, C=RU"
-          echo "RELEASE_STORE_FILE=release-key.keystore" >> android/gradle.properties
-          echo "RELEASE_STORE_PASSWORD=moistihi2026" >> android/gradle.properties
-          echo "RELEASE_KEY_ALIAS=moistihi" >> android/gradle.properties
-          echo "RELEASE_KEY_PASSWORD=moistihi2026" >> android/gradle.properties
 
       - name: Build APK
         run: |
@@ -53,10 +49,22 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
+      - name: Sign APK
+        run: |
+          cd android
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks app/release-key.keystore --ks-key-alias moistihi --ks-pass pass:moistihi2026 --key-pass pass:moistihi2026 --out app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/app-release-aligned.apk
+
       - name: Build AAB
         run: |
           cd android
           ./gradlew bundleRelease
+
+      - name: Sign AAB
+        run: |
+          cd android
+          jarsigner -keystore app/release-key.keystore -storepass moistihi2026 -keypass moistihi2026 app/build/outputs/bundle/release/app-release.aab moistihi
 
       - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
