@@ -528,11 +528,6 @@
   </style>
 </head>
 <body>
-  <div style="position:fixed;inset:0;z-index:999999;background:#faf9f6;color:#2c2a29;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:Georgia,serif;">
-  <div style="font-size:3rem;margin-bottom:12px;">✒️</div>
-  <h1 style="margin:0 0 10px;color:#8c6d2e;">Мои стихи</h1>
-  <p style="max-width:420px;line-height:1.6;margin:0;">Площадка временно закрыта на технические работы и настройку защиты. Скоро вернёмся!</p>
-</div>
 <header>
   <div class="header-inner">
     <div class="logo" onclick="navigate('feed')">Мои стихи</div>
@@ -2693,5 +2688,288 @@
   }, 4000);
 })();
 </script>
+  <script>
+(function() {
+  window.blockedSurnames = [];
+  const HARD_ROOTS = [
+    "хуй", "хуе", "хуя", "пизд", "еба", "ебл", "ёба", "ёбл", "бляд", "блят",
+    "сучк", "сучар", "муда", "муди", "гандон", "гондон", "шлюх", "педик", "пидор",
+    "наркот", "героин", "мефедрон", "закладк", "суицид", "самоубий",
+    "теракт", "экстремиз", "нацизм", "свастик", "убивать", "взорвать"
+  ];
+  const LITERARY_WORDS = ["сука", "суки", "суку", "сукой", "сукою"];
+  const DOG_CONTEXT = ["собак", "щен", "ощенил", "пес", "пёс", "кобел", "лая", "лай", "стай", "волч", "дворняг", "пород"];
+
+  window.checkTextForHardRoots = function(rawText, allowLiterary) {
+    const map = { a:"а", e:"е", o:"о", p:"р", c:"с", y:"у", x:"х", k:"к", m:"м", h:"н", b:"в", t:"т", 0:"о", 3:"з", 4:"ч", 6:"б" };
+    const lower = String(rawText || "").toLowerCase();
+    const norm = lower.replace(/[aeopcyxkmhbt0346]/g, function(ch) { return map[ch] || ch; }).replace(/ё/g, "е");
+    const collapsed = norm.replace(/[^а-яa-z0-9]/g, "");
+
+    const hardMatch = HARD_ROOTS.find(function(r) { return norm.includes(r) || collapsed.includes(r); });
+    if (hardMatch) return hardMatch;
+
+    const words = norm.split(/[^а-яa-z0-9]+/);
+    const litMatch = LITERARY_WORDS.find(function(w) { return words.includes(w); });
+    if (litMatch) {
+      if (!allowLiterary) return litMatch;
+      const hasContext = DOG_CONTEXT.some(function(ctx) { return norm.includes(ctx); });
+      if (!hasContext) return litMatch;
+    }
+    return null;
+  };
+
+  fetch("./blocked_authors.json?t=" + Date.now())
+    .then(function(r) { return r.ok ? r.json() : null; })
+    .then(function(d) {
+      if (d && Array.isArray(d.surnames)) {
+        window.blockedSurnames = d.surnames.map(function(s) { return String(s).toLowerCase().trim(); });
+      }
+    }).catch(function() {});
+
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const txt = btn.textContent.trim();
+
+    // 1. Проверка ника и имени при регистрации или в профиле
+    if (txt.includes("Создать аккаунт") || txt.includes("Сохранить имя") || txt.includes("Сохранить юзернейм")) {
+      const inputs = Array.from(document.querySelectorAll("#screen-auth input[type='text'], #screen-profile input[type='text']"));
+      const combinedNames = inputs.map(function(i) { return i.value || ""; }).join(" ");
+      if (window.checkTextForHardRoots(combinedNames, false)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        alert("Никнейм или имя содержит недопустимые слова.");
+        return;
+      }
+    }
+
+    // 2. Проверка при публикации стиха и названия (с разрешением литературного контекста)
+    if (txt.includes("Опубликовать")) {
+      const title = (document.querySelector('#poem-title, input[placeholder*="Название"]') || {}).value || "";
+      const body = (document.querySelector('#poem-content, textarea[placeholder*="Текст стихотворения"]') || {}).value || "";
+      const orig = (document.getElementById("original-author-input") || {}).value || "";
+      const authorshipRadio = document.querySelector('input[name="poem-authorship"]:checked');
+      const authorship = authorshipRadio ? authorshipRadio.value : "own";
+
+      if (authorship === "other" && orig.trim().length < 3) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        alert("Укажите имя и фамилию настоящего автора стихотворения.");
+        return;
+      }
+
+      if (window.checkTextForHardRoots(title + " " + body, true)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (window.updateUserReputation && firebase.auth().currentUser) {
+          window.updateUserReputation(firebase.auth().currentUser.uid, -15, "Попытка обойти фильтр цензуры");
+        }
+        alert("Публикация отклонена авто-фильтром: запрещённая лексика или тема (−15 баллов репутации).");
+        return;
+      }
+
+      const words = (orig + " " + title + " " + body).toLowerCase().split(/[^а-яёa-z0-9-]+/);
+      if (window.blockedSurnames.find(function(s) { return s.length >= 4 && words.includes(s); })) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        alert("Публикация заблокирована: автор из ограничительных реестров РФ.");
+        return;
+      }
+    }
+
+    // 3. Жёсткая проверка комментариев (без литературных исключений)
+    if (txt.includes("Отправить") && !txt.includes("жалобу")) {
+      const card = btn.closest(".poem-card, .comment-form, form") || document;
+      const inp = card.querySelector("textarea, input[type='text']");
+      if (inp && inp.value && window.checkTextForHardRoots(inp.value, false)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (window.updateUserReputation && firebase.auth().currentUser) {
+          window.updateUserReputation(firebase.auth().currentUser.uid, -15, "Мат или запрещёнка в комментарии");
+        }
+        alert("Комментарий заблокирован авто-фильтром (−15 баллов репутации).");
+        return;
+      }
+    }
+  }, true);
+})();
+</script>
+  <style>
+  .rank-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 16px; font-size: 0.84rem; font-weight: 700; cursor: pointer; margin-left: 8px; border: 1.5px solid currentColor; background: var(--bg-card, rgba(255,255,255,0.08)); }
+  .rank-bronze { color: #b07d56; }
+  .rank-silver { color: #7f8c9a; }
+  .rank-gold   { color: #c9a962; box-shadow: 0 0 8px rgba(201,169,98,0.25); }
+  .rank-emperor { color: #e05a47; background: linear-gradient(135deg, rgba(201,169,98,0.18), rgba(224,90,71,0.18)); }
+  .feed-rank-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.76rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; margin-left: 6px; vertical-align: middle; }
+  .rep-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 14px; }
+  .rep-modal-card { background: var(--bg-card, #fff); color: var(--text-main, #222); border: 1px solid var(--border, #ccc); max-width: 480px; width: 100%; border-radius: 14px; padding: 20px; border-top: 4px solid var(--accent, #c9a962); max-height: 88vh; overflow-y: auto; }
+  .rep-progress-bg { width: 100%; height: 10px; border-radius: 6px; background: rgba(128,128,128,0.2); overflow: hidden; margin: 8px 0 14px; }
+  .rep-progress-fill { height: 100%; background: linear-gradient(90deg, #b07d56, #c9a962, #e05a47); }
+  .league-card { padding: 8px 10px; border-radius: 8px; margin-bottom: 6px; border: 1px solid var(--border, rgba(128,128,128,0.25)); background: var(--bg-page, rgba(128,128,128,0.06)); font-size: 0.83rem; }
+  .league-card.active-league { border-color: var(--accent, #c9a962); box-shadow: inset 0 0 0 1px var(--accent, #c9a962); }
+  .rep-history-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border, rgba(128,128,128,0.2)); font-size: 0.84rem; }
+  .rep-plus { color: #2e9e44; font-weight: bold; }
+  .rep-minus { color: #e04f4f; font-weight: bold; }
+  .rep-admin-box { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px dashed var(--accent, #c9a962); background: var(--bg-page, rgba(201,169,98,0.08)); }
+  .rep-input { width: 100%; padding: 7px 9px; margin-top: 6px; border-radius: 6px; border: 1px solid var(--border, #888); background: var(--bg-card, #fff); color: var(--text-main, #222); box-sizing: border-box; font-size: 0.88rem; }
+</style>
+<script>
+(function(){
+  var usersCache = {}, isAdmin = false, activeRef = null;
+
+  function getRank(r) {
+    var s = typeof r === "number" ? r : 100;
+    if (s >= 400) return { id: "emperor", icon: "🔥", name: "Император слога", cls: "rank-emperor" };
+    if (s >= 250) return { id: "gold",    icon: "👑", name: "Золотой венец",   cls: "rank-gold" };
+    if (s >= 150) return { id: "silver",  icon: "📜", name: "Серебряный свиток", cls: "rank-silver" };
+    return               { id: "bronze",  icon: "✒️", name: "Бронзовое перо",  cls: "rank-bronze" };
+  }
+
+  function renderBadges(uid, val) {
+    var r = getRank(val);
+    var hdr = document.querySelector(".user-badge, #header-user-info, header");
+    if (hdr) {
+      var p = document.getElementById("user-rep-pill");
+      if (!p) { p = document.createElement("span"); p.id = "user-rep-pill"; p.onclick = function(){ window.openReputationModal(uid); }; hdr.appendChild(p); }
+      p.className = "rank-pill " + r.cls;
+      p.textContent = r.icon + " " + r.name + " (" + val + ")";
+    }
+    var prof = document.getElementById("screen-profile");
+    if (prof) {
+      var box = document.getElementById("profile-rep-box");
+      if (!box) {
+        box = document.createElement("div"); box.id = "profile-rep-box";
+        box.style.cssText = "margin:12px 0;padding:12px;border-radius:10px;border:1px solid var(--accent,#c9a962);background:var(--bg-page,rgba(201,169,98,0.08));display:flex;justify-content:space-between;align-items:center;cursor:pointer;";
+        box.onclick = function(){ window.openReputationModal(uid); };
+        var h2 = prof.querySelector("h2");
+        if (h2 && h2.nextSibling) h2.parentNode.insertBefore(box, h2.nextSibling.nextSibling);
+        else prof.insertBefore(box, prof.firstChild);
+      }
+      box.innerHTML = '<div><div style="font-size:0.8rem;opacity:0.75;">Ваш ранг и репутация:</div><div style="font-weight:700;font-size:1.05rem;">' + r.icon + ' ' + r.name + ' — ' + val + ' / 500 б.</div></div><span style="font-size:0.82rem;color:var(--accent,#c9a962);font-weight:600;">Шкала ›</span>';
+    }
+  }
+
+  function decorateFeed() {
+    var curUid = (window.firebase && firebase.auth && firebase.auth().currentUser) ? firebase.auth().currentUser.uid : null;
+    document.querySelectorAll(".poem-author-row, .poem-author, .comment-author").forEach(function(el) {
+      var txt = el.textContent || "", mUid = null;
+      for (var id in usersCache) { if (usersCache[id] && usersCache[id].username && txt.includes(usersCache[id].username)) { mUid = id; break; } }
+      if (!mUid) return;
+      var u = usersCache[mUid], tag = el.querySelector(".feed-rank-tag");
+      if (u.hideRank === true && mUid !== curUid) { if (tag) tag.remove(); return; }
+      var r = getRank(u.reputation);
+      if (!tag) { tag = document.createElement("span"); el.appendChild(tag); }
+      tag.className = "feed-rank-tag " + r.cls;
+      tag.textContent = r.icon + " " + r.name;
+    });
+  }
+  setInterval(decorateFeed, 1500);
+
+  function startAuthSync() {
+    if (!window.firebase || !firebase.auth || !firebase.database) { setTimeout(startAuthSync, 500); return; }
+    firebase.database().ref("users").on("value", function(s) { usersCache = s.val() || {}; decorateFeed(); });
+    firebase.auth().onAuthStateChanged(function(user) {
+      isAdmin = false;
+      if (activeRef) { activeRef.off(); activeRef = null; }
+      ["user-rep-pill", "profile-rep-box", "backup-db-btn"].forEach(function(id) { var el = document.getElementById(id); if (el) el.remove(); });
+      if (!user) return;
+      firebase.database().ref("admins/" + user.uid).once("value", function(s) { isAdmin = s.val() === true; });
+      activeRef = firebase.database().ref("users/" + user.uid + "/reputation");
+      activeRef.on("value", function(snap) { renderBadges(user.uid, typeof snap.val() === "number" ? snap.val() : 100); });
+    });
+  }
+  startAuthSync();
+
+  window.updateUserReputation = async function(uid, delta, reason) {
+    if (!uid || !window.firebase) return;
+    var ref = firebase.database().ref("users/" + uid), snap = await ref.once("value"), ud = snap.val() || {};
+    var cur = typeof ud.reputation === "number" ? ud.reputation : 100, nxt = Math.max(0, Math.min(500, cur + delta));
+    var hist = Array.isArray(ud.ratingHistory) ? ud.ratingHistory : [];
+    hist.unshift({ delta: delta, reason: reason, date: new Date().toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) });
+    var upd = { reputation: nxt, ratingHistory: hist.slice(0, 20) };
+    if (nxt <= 0) upd.bannedForever = true;
+    await ref.update(upd);
+  };
+
+  window.applyAdminRep = async function() {
+    if (!isAdmin) return;
+    var tUid = document.getElementById("adm-rep-u").value, d = parseInt(document.getElementById("adm-rep-d").value, 10);
+    var r = (document.getElementById("adm-rep-r").value || "").trim() || "Корректировка администратором";
+    if (!tUid || isNaN(d) || d === 0) { alert("Укажите пользователя и баллы."); return; }
+    await window.updateUserReputation(tUid, d, r);
+    alert("Готово!");
+    window.openReputationModal(firebase.auth().currentUser.uid);
+  };
+
+  window.toggleHideRank = async function(ch) {
+    if (!window.firebase || !firebase.auth().currentUser) return;
+    await firebase.database().ref("users/" + firebase.auth().currentUser.uid + "/hideRank").set(Boolean(ch));
+    decorateFeed();
+  };
+  window.openReputationModal = async function(uid) {
+    if (!uid || !window.firebase) return;
+    var snap = await firebase.database().ref("users/" + uid).once("value"), d = snap.val() || {};
+    var rep = typeof d.reputation === "number" ? d.reputation : 100, r = getRank(rep), pct = Math.min(100, Math.round((rep / 500) * 100));
+    var hist = Array.isArray(d.ratingHistory) ? d.ratingHistory : [], hideCh = d.hideRank === true ? "checked" : "";
+    var old = document.getElementById("rep-modal-root"); if (old) old.remove();
+
+    var items = hist.length ? hist.map(function(h) {
+      return '<div class="rep-history-item"><span>' + h.reason + ' (' + h.date + ')</span><span class="' + (h.delta >= 0 ? "rep-plus" : "rep-minus") + '">' + (h.delta >= 0 ? "+" + h.delta : h.delta) + '</span></div>';
+    }).join("") : '<div style="opacity:0.7;font-size:0.86rem;">История пуста. Старт: 100 б.</div>';
+
+    var adm = "";
+    if (isAdmin) {
+      var opts = Object.keys(usersCache).map(function(id) {
+        var u = usersCache[id];
+        return '<option value="' + id + '">' + ((u && u.username) ? u.username : id.slice(0, 8)) + ' (' + ((u && typeof u.reputation === "number") ? u.reputation : 100) + ' б.)</option>';
+      }).join("");
+      adm = '<div class="rep-admin-box"><div style="font-weight:700;">🛡️ Админ-управление рангом</div><select id="adm-rep-u" class="rep-input">' + opts + '</select><input type="number" id="adm-rep-d" class="rep-input" placeholder="Баллы (+400 или -30)"><input type="text" id="adm-rep-r" class="rep-input" placeholder="Причина"><button type="button" onclick="window.applyAdminRep()" style="margin-top:8px;width:100%;padding:8px;background:var(--accent,#c9a962);color:#fff;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Применить</button></div>';
+    }
+
+    var m = document.createElement("div"); m.id = "rep-modal-root"; m.className = "rep-modal-overlay";
+    m.innerHTML = '<div class="rep-modal-card"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;">' + r.icon + ' ' + r.name + ' (' + rep + ' / 500)</h3><button type="button" onclick="document.getElementById(\'rep-modal-root\').remove()" style="border:none;background:none;color:inherit;font-size:1.3rem;cursor:pointer;">✕</button></div><div class="rep-progress-bg"><div class="rep-progress-fill" style="width:' + pct + '%;"></div></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:0.88rem;cursor:pointer;"><input type="checkbox" ' + hideCh + ' onchange="window.toggleHideRank(this.checked)"><span>Скрывать мой ранг от других в ленте</span></label><div style="font-weight:700;margin-bottom:6px;">🏆 Шкала лиг и наград:</div><div class="league-card ' + (r.id === "bronze" ? "active-league" : "") + '"><strong>✒️ Бронзовое перо (1–149):</strong> Старт, стихи до 10 000 симв.</div><div class="league-card ' + (r.id === "silver" ? "active-league" : "") + '"><strong>📜 Серебряный свиток (150–249):</strong> Признанный поэт.</div><div class="league-card ' + (r.id === "gold" ? "active-league" : "") + '"><strong>👑 Золотой венец (250–399):</strong> Мастер слова, лимит 15 000 симв.</div><div class="league-card ' + (r.id === "emperor" ? "active-league" : "") + '"><strong>🔥 Император слога (400–500):</strong> Легенда площадки.</div><div style="font-weight:700;margin:10px 0 4px;">📜 История:</div><div style="margin-bottom:8px;">' + items + '</div>' + adm + '</div>';
+    document.body.appendChild(m);
+  };
+})();
+</script>
+<script>
+(function(){
+  setInterval(function(){
+    var b = document.querySelector('#poem-content, textarea[placeholder*="Текст стихотворения"]');
+    if (b && !document.getElementById("authorship-selector-box")) {
+      var box = document.createElement("div");
+      box.id = "authorship-selector-box";
+      box.style.cssText = "margin:10px 0;padding:10px;border:1px solid var(--border,#d8d0c5);border-radius:8px;background:var(--bg-page,transparent);font-size:0.9rem;";
+      box.innerHTML = '<div style="margin-bottom:6px;font-weight:600;">Авторство произведения:</div><label style="margin-right:14px;cursor:pointer;"><input type="radio" name="poem-authorship" value="own" checked> Моё стихотворение</label><label style="cursor:pointer;"><input type="radio" name="poem-authorship" value="other"> Чужое / Классика</label><div id="original-author-wrap" style="display:none;margin-top:8px;"><input type="text" id="original-author-input" class="rep-input" placeholder="Имя и фамилия настоящего автора (например: С. А. Есенин)"></div>';
+      b.parentNode.insertBefore(box, b);
+      box.querySelectorAll('input[name="poem-authorship"]').forEach(function(r){
+        r.addEventListener("change", function(){ document.getElementById("original-author-wrap").style.display = this.value === "other" ? "block" : "none"; });
+      });
+    }
+    if (window.firebase && firebase.auth && firebase.auth().currentUser) {
+      var uid = firebase.auth().currentUser.uid;
+      firebase.database().ref("admins/" + uid).once("value", function(s){
+        if (s.val() === true) {
+          var btn = Array.from(document.querySelectorAll("button")).find(function(x){ return x.textContent.includes("Открыть админ-панель"); });
+          if (btn && !document.getElementById("backup-db-btn")) {
+            var bkp = document.createElement("button");
+            bkp.id = "backup-db-btn"; bkp.type = "button"; bkp.className = btn.className; bkp.style.marginTop = "8px";
+            bkp.textContent = "💾 Скачать резервную копию базы (.json)";
+            bkp.onclick = async function(){
+              var snap = await firebase.database().ref("/").once("value");
+              var bl = new Blob([JSON.stringify(snap.val(), null, 2)], { type: "application/json" });
+              var a = document.createElement("a"); a.href = URL.createObjectURL(bl);
+              a.download = "moi-stihi-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+            };
+            btn.parentNode.insertBefore(bkp, btn.nextSibling);
+          }
+        }
+      });
+    }
+  }, 1500);
+})();
+</script>
+
 </body>
 </html>
