@@ -1,0 +1,15 @@
+{
+  "name": "moi-stihi",
+  "version": "1.0.0",
+  "description": "Мои стихи — поэтическая социальная сеть",
+  "scripts": {
+    "prepare-web": "mkdir -p www && cp index.html privacy.html terms.html manifest.json sw.js icon.png blocked_authors.json www/"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
